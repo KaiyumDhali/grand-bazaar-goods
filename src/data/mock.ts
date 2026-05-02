@@ -11,12 +11,17 @@ export type Product = {
   id: string;
   title: string;
   image: string;
+  images?: string[];
   price: number;
   oldPrice?: number;
   rating: number;
   reviews: number;
   prime?: boolean;
   badge?: string;
+  brand?: string;
+  description?: string;
+  features?: string[];
+  inStock?: boolean;
 };
 
 export const products: Product[] = [
