@@ -1,8 +1,11 @@
 import { Link } from "@tanstack/react-router";
 import { Star } from "lucide-react";
+import { toast } from "sonner";
 import type { Product } from "@/data/mock";
+import { useCart } from "@/context/CartContext";
 
 export function ProductCard({ product }: { product: Product }) {
+  const { addItem } = useCart();
   const discount = product.oldPrice
     ? Math.round(((product.oldPrice - product.price) / product.oldPrice) * 100)
     : 0;
@@ -74,7 +77,13 @@ export function ProductCard({ product }: { product: Product }) {
         )}
       </Link>
 
-      <button className="mt-3 rounded-full bg-[image:var(--gradient-cta)] py-1.5 text-xs font-semibold text-accent-foreground transition-[var(--transition-smooth)] hover:brightness-95">
+      <button
+        onClick={() => {
+          addItem(product, 1);
+          toast.success(`Added ${product.title} to cart`);
+        }}
+        className="mt-3 rounded-full bg-[image:var(--gradient-cta)] py-1.5 text-xs font-semibold text-accent-foreground transition-[var(--transition-smooth)] hover:brightness-95"
+      >
         Add to Cart
       </button>
     </article>

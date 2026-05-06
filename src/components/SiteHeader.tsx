@@ -61,7 +61,7 @@ export function SiteHeader() {
             <div className="relative">
               <ShoppingCart className="h-7 w-7" />
               <span className="absolute -top-1 left-3 flex h-5 min-w-5 items-center justify-center rounded-full bg-accent px-1 text-xs font-bold text-accent-foreground">
-                3
+                {totalCount}
               </span>
             </div>
             <span className="ml-1 hidden text-sm font-bold md:inline">Cart</span>
