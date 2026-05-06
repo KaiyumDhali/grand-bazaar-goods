@@ -1,10 +1,12 @@
 import { useState } from "react";
 import { createFileRoute, Link, notFound } from "@tanstack/react-router";
 import { Star, Truck, ShieldCheck, RotateCcw, Heart, Minus, Plus } from "lucide-react";
+import { toast } from "sonner";
 import { SiteHeader } from "@/components/SiteHeader";
 import { SiteFooter } from "@/components/SiteFooter";
 import { ProductCard } from "@/components/ProductCard";
 import { products } from "@/data/mock";
+import { useCart } from "@/context/CartContext";
 
 export const Route = createFileRoute("/product/$productId")({
   loader: ({ params }) => {
