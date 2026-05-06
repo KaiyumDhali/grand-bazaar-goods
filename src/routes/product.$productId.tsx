@@ -73,6 +73,12 @@ function ProductPage() {
     : 0;
 
   const related = products.filter((p) => p.id !== product.id).slice(0, 4);
+  const { addItem } = useCart();
+
+  const handleAddToCart = () => {
+    addItem(product, qty);
+    toast.success(`Added ${qty} × ${product.title} to cart`);
+  };
 
   return (
     <div className="min-h-screen bg-muted/30">
@@ -260,10 +266,16 @@ function ProductPage() {
                 </div>
               </div>
 
-              <button className="mt-4 w-full rounded-full bg-[image:var(--gradient-cta)] py-2 text-sm font-bold text-accent-foreground transition-[var(--transition-smooth)] hover:brightness-95">
+              <button
+                onClick={handleAddToCart}
+                className="mt-4 w-full rounded-full bg-[image:var(--gradient-cta)] py-2 text-sm font-bold text-accent-foreground transition-[var(--transition-smooth)] hover:brightness-95"
+              >
                 Add to Cart
               </button>
-              <button className="mt-2 w-full rounded-full bg-deal py-2 text-sm font-bold text-primary-foreground hover:brightness-95">
+              <button
+                onClick={handleAddToCart}
+                className="mt-2 w-full rounded-full bg-deal py-2 text-sm font-bold text-primary-foreground hover:brightness-95"
+              >
                 Buy Now
               </button>
 
