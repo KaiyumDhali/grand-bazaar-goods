@@ -98,7 +98,7 @@ function ProductPage() {
             <div className="flex gap-3">
               {/* Thumbs */}
               <div className="flex flex-col gap-2">
-                {gallery.map((src) => (
+                {gallery.map((src: string) => (
                   <button
                     key={src}
                     onClick={() => setActiveImg(src)}
@@ -213,7 +213,7 @@ function ProductPage() {
 
             {product.features && product.features.length > 0 && (
               <ul className="mt-3 list-disc space-y-1 pl-5 text-sm text-foreground">
-                {product.features.map((f) => (
+                {product.features.map((f: string) => (
                   <li key={f}>{f}</li>
                 ))}
               </ul>
