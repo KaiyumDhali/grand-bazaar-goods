@@ -168,9 +168,12 @@ function CartPage() {
                     ${grandTotal.toFixed(2)}
                   </span>
                 </div>
-                <button className="mt-4 w-full rounded-full bg-[image:var(--gradient-cta)] py-2.5 text-sm font-bold text-accent-foreground transition-[var(--transition-smooth)] hover:brightness-95">
+                <Link
+                  to="/checkout"
+                  className="mt-4 block w-full rounded-full bg-[image:var(--gradient-cta)] py-2.5 text-center text-sm font-bold text-accent-foreground transition-[var(--transition-smooth)] hover:brightness-95"
+                >
                   Proceed to Checkout
-                </button>
+                </Link>
                 <Link
                   to="/"
                   className="mt-2 block w-full rounded-full border border-border py-2 text-center text-sm font-semibold text-foreground hover:bg-muted"
