@@ -1,10 +1,12 @@
 import { useState } from "react";
 import { createFileRoute, Link, notFound } from "@tanstack/react-router";
 import { Star, Truck, ShieldCheck, RotateCcw, Heart, Minus, Plus } from "lucide-react";
+import { toast } from "sonner";
 import { SiteHeader } from "@/components/SiteHeader";
 import { SiteFooter } from "@/components/SiteFooter";
 import { ProductCard } from "@/components/ProductCard";
 import { products } from "@/data/mock";
+import { useCart } from "@/context/CartContext";
 
 export const Route = createFileRoute("/product/$productId")({
   loader: ({ params }) => {
@@ -71,6 +73,12 @@ function ProductPage() {
     : 0;
 
   const related = products.filter((p) => p.id !== product.id).slice(0, 4);
+  const { addItem } = useCart();
+
+  const handleAddToCart = () => {
+    addItem(product, qty);
+    toast.success(`Added ${qty} × ${product.title} to cart`);
+  };
 
   return (
     <div className="min-h-screen bg-muted/30">
@@ -96,7 +104,7 @@ function ProductPage() {
             <div className="flex gap-3">
               {/* Thumbs */}
               <div className="flex flex-col gap-2">
-                {gallery.map((src) => (
+                {gallery.map((src: string) => (
                   <button
                     key={src}
                     onClick={() => setActiveImg(src)}
@@ -211,7 +219,7 @@ function ProductPage() {
 
             {product.features && product.features.length > 0 && (
               <ul className="mt-3 list-disc space-y-1 pl-5 text-sm text-foreground">
-                {product.features.map((f) => (
+                {product.features.map((f: string) => (
                   <li key={f}>{f}</li>
                 ))}
               </ul>
@@ -258,10 +266,16 @@ function ProductPage() {
                 </div>
               </div>
 
-              <button className="mt-4 w-full rounded-full bg-[image:var(--gradient-cta)] py-2 text-sm font-bold text-accent-foreground transition-[var(--transition-smooth)] hover:brightness-95">
+              <button
+                onClick={handleAddToCart}
+                className="mt-4 w-full rounded-full bg-[image:var(--gradient-cta)] py-2 text-sm font-bold text-accent-foreground transition-[var(--transition-smooth)] hover:brightness-95"
+              >
                 Add to Cart
               </button>
-              <button className="mt-2 w-full rounded-full bg-deal py-2 text-sm font-bold text-primary-foreground hover:brightness-95">
+              <button
+                onClick={handleAddToCart}
+                className="mt-2 w-full rounded-full bg-deal py-2 text-sm font-bold text-primary-foreground hover:brightness-95"
+              >
                 Buy Now
               </button>
 
