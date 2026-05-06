@@ -1,8 +1,10 @@
 import { Link } from "@tanstack/react-router";
 import { Search, ShoppingCart, MapPin, ChevronDown, Menu } from "lucide-react";
 import { navCategories } from "@/data/mock";
+import { useCart } from "@/context/CartContext";
 
 export function SiteHeader() {
+  const { totalCount } = useCart();
   return (
     <header className="sticky top-0 z-50 shadow-md">
       {/* Top bar */}
