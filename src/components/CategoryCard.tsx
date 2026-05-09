@@ -1,3 +1,4 @@
+import { Link } from "@tanstack/react-router";
 import type { Category } from "@/data/mock";
 
 export function CategoryCard({ category }: { category: Category }) {
