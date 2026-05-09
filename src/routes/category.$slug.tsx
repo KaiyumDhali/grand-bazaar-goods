@@ -1,4 +1,6 @@
 import { createFileRoute, Link, notFound } from "@tanstack/react-router";
+import { useState } from "react";
+import { Search } from "lucide-react";
 import { SiteHeader } from "@/components/SiteHeader";
 import { SiteFooter } from "@/components/SiteFooter";
 import { ProductCard } from "@/components/ProductCard";
@@ -32,7 +34,16 @@ export const Route = createFileRoute("/category/$slug")({
 function CategoryPage() {
   const { slug } = Route.useParams();
   const { cat } = Route.useLoaderData();
-  const list = products.filter((p) => p.category === slug);
+  const [query, setQuery] = useState("");
+  const inCategory = products.filter((p) => p.category === slug);
+  const q = query.trim().toLowerCase();
+  const list = q
+    ? inCategory.filter(
+        (p) =>
+          p.title.toLowerCase().includes(q) ||
+          p.brand?.toLowerCase().includes(q),
+      )
+    : inCategory;
 
   return (
     <div className="min-h-screen bg-muted/30">
@@ -44,14 +55,29 @@ function CategoryPage() {
           <span className="text-foreground">{cat.name}</span>
         </nav>
 
-        <div className="mb-6 flex items-baseline justify-between">
+        <div className="mb-4 flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
           <h1 className="text-2xl font-extrabold text-foreground md:text-3xl">{cat.name}</h1>
-          <span className="text-sm text-muted-foreground">{list.length} results</span>
+          <div className="relative w-full md:max-w-sm">
+            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+            <input
+              type="search"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder={`Search in ${cat.name}...`}
+              className="h-10 w-full rounded-md border border-input bg-background pl-9 pr-3 text-sm text-foreground outline-none ring-accent focus:ring-2"
+            />
+          </div>
         </div>
+        <p className="mb-4 text-sm text-muted-foreground">
+          {list.length} {list.length === 1 ? "result" : "results"}
+          {q && ` for "${query}"`}
+        </p>
 
         {list.length === 0 ? (
           <div className="rounded-md bg-card p-10 text-center shadow-[var(--shadow-card)]">
-            <p className="text-muted-foreground">No products in this category yet.</p>
+            <p className="text-muted-foreground">
+              {q ? `No products match "${query}" in ${cat.name}.` : "No products in this category yet."}
+            </p>
             <Link to="/" className="mt-4 inline-block text-link hover:underline">Continue shopping</Link>
           </div>
         ) : (
