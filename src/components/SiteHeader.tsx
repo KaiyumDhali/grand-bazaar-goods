@@ -75,14 +75,31 @@ export function SiteHeader() {
           <button className="flex shrink-0 items-center gap-1 rounded border border-transparent px-2 py-1 font-bold hover:border-secondary-foreground">
             <Menu className="h-4 w-4" /> All
           </button>
-          {navCategories.slice(1).map((c) => (
-            <button
-              key={c}
-              className="shrink-0 rounded border border-transparent px-2 py-1 hover:border-secondary-foreground"
-            >
-              {c}
-            </button>
-          ))}
+          {navCategories.slice(1).map((c) => {
+            const slugMap: Record<string, string> = {
+              "Electronics": "electronics",
+              "Computers": "computers",
+              "Fashion": "fashion",
+            };
+            const slug = slugMap[c];
+            return slug ? (
+              <Link
+                key={c}
+                to="/category/$slug"
+                params={{ slug }}
+                className="shrink-0 rounded border border-transparent px-2 py-1 hover:border-secondary-foreground"
+              >
+                {c}
+              </Link>
+            ) : (
+              <button
+                key={c}
+                className="shrink-0 rounded border border-transparent px-2 py-1 hover:border-secondary-foreground"
+              >
+                {c}
+              </button>
+            );
+          })}
         </div>
       </div>
     </header>
