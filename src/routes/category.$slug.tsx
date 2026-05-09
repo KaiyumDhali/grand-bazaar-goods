@@ -1,0 +1,68 @@
+import { createFileRoute, Link, notFound } from "@tanstack/react-router";
+import { SiteHeader } from "@/components/SiteHeader";
+import { SiteFooter } from "@/components/SiteFooter";
+import { ProductCard } from "@/components/ProductCard";
+import { products, categories } from "@/data/mock";
+
+export const Route = createFileRoute("/category/$slug")({
+  component: CategoryPage,
+  notFoundComponent: () => (
+    <div className="min-h-screen bg-muted/30">
+      <SiteHeader />
+      <main className="mx-auto max-w-[1500px] px-4 py-16 text-center">
+        <h1 className="text-2xl font-bold">Category not found</h1>
+        <Link to="/" className="mt-4 inline-block text-link hover:underline">Back to home</Link>
+      </main>
+      <SiteFooter />
+    </div>
+  ),
+  loader: ({ params }) => {
+    const cat = categories.find((c) => c.href.endsWith(`/${params.slug}`));
+    if (!cat) throw notFound();
+    return { cat };
+  },
+  head: ({ loaderData }) => ({
+    meta: [
+      { title: `${loaderData?.cat.name ?? "Category"} — Shopio.bd` },
+      { name: "description", content: `Shop ${loaderData?.cat.name ?? ""} on Shopio.bd with great deals and fast delivery.` },
+    ],
+  }),
+});
+
+function CategoryPage() {
+  const { slug } = Route.useParams();
+  const { cat } = Route.useLoaderData();
+  const list = products.filter((p) => p.category === slug);
+
+  return (
+    <div className="min-h-screen bg-muted/30">
+      <SiteHeader />
+      <main className="mx-auto max-w-[1500px] px-2 py-6 md:px-4">
+        <nav className="mb-4 text-sm text-muted-foreground">
+          <Link to="/" className="text-link hover:underline">Home</Link>
+          <span className="mx-2">/</span>
+          <span className="text-foreground">{cat.name}</span>
+        </nav>
+
+        <div className="mb-6 flex items-baseline justify-between">
+          <h1 className="text-2xl font-extrabold text-foreground md:text-3xl">{cat.name}</h1>
+          <span className="text-sm text-muted-foreground">{list.length} results</span>
+        </div>
+
+        {list.length === 0 ? (
+          <div className="rounded-md bg-card p-10 text-center shadow-[var(--shadow-card)]">
+            <p className="text-muted-foreground">No products in this category yet.</p>
+            <Link to="/" className="mt-4 inline-block text-link hover:underline">Continue shopping</Link>
+          </div>
+        ) : (
+          <div className="grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-4">
+            {list.map((p) => (
+              <ProductCard key={p.id} product={p} />
+            ))}
+          </div>
+        )}
+      </main>
+      <SiteFooter />
+    </div>
+  );
+}
