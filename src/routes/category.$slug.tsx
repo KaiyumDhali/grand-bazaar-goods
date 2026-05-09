@@ -78,10 +78,26 @@ function CategoryPage() {
             />
           </div>
         </div>
-        <p className="mb-4 text-sm text-muted-foreground">
-          {list.length} {list.length === 1 ? "result" : "results"}
-          {q && ` for "${query}"`}
-        </p>
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+          <p className="text-sm text-muted-foreground">
+            {list.length} {list.length === 1 ? "result" : "results"}
+            {q && ` for "${query}"`}
+          </p>
+          <label className="flex items-center gap-2 text-sm">
+            <span className="text-muted-foreground">Sort by:</span>
+            <select
+              value={sort}
+              onChange={(e) => setSort(e.target.value as typeof sort)}
+              className="h-9 rounded-md border border-input bg-background px-2 text-sm text-foreground outline-none ring-accent focus:ring-2"
+            >
+              <option value="featured">Featured</option>
+              <option value="price-asc">Price: Low to High</option>
+              <option value="price-desc">Price: High to Low</option>
+              <option value="newest">Newest</option>
+              <option value="rating">Avg. Rating</option>
+            </select>
+          </label>
+        </div>
 
         {list.length === 0 ? (
           <div className="rounded-md bg-card p-10 text-center shadow-[var(--shadow-card)]">
