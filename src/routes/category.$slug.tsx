@@ -34,7 +34,16 @@ export const Route = createFileRoute("/category/$slug")({
 function CategoryPage() {
   const { slug } = Route.useParams();
   const { cat } = Route.useLoaderData();
-  const list = products.filter((p) => p.category === slug);
+  const [query, setQuery] = useState("");
+  const inCategory = products.filter((p) => p.category === slug);
+  const q = query.trim().toLowerCase();
+  const list = q
+    ? inCategory.filter(
+        (p) =>
+          p.title.toLowerCase().includes(q) ||
+          p.brand?.toLowerCase().includes(q),
+      )
+    : inCategory;
 
   return (
     <div className="min-h-screen bg-muted/30">
