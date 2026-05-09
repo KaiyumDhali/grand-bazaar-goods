@@ -22,6 +22,7 @@ export type Product = {
   description?: string;
   features?: string[];
   inStock?: boolean;
+  category: string;
 };
 
 const galleryPool = [headphones, watch, laptop, phone, shoes, bag, wristwatch, camera];
