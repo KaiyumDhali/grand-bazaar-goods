@@ -35,15 +35,25 @@ function CategoryPage() {
   const { slug } = Route.useParams();
   const { cat } = Route.useLoaderData();
   const [query, setQuery] = useState("");
+  const [sort, setSort] = useState<"featured" | "price-asc" | "price-desc" | "newest" | "rating">("featured");
   const inCategory = products.filter((p) => p.category === slug);
   const q = query.trim().toLowerCase();
-  const list = q
+  const filtered = q
     ? inCategory.filter(
         (p) =>
           p.title.toLowerCase().includes(q) ||
           p.brand?.toLowerCase().includes(q),
       )
     : inCategory;
+  const list = [...filtered].sort((a, b) => {
+    switch (sort) {
+      case "price-asc": return a.price - b.price;
+      case "price-desc": return b.price - a.price;
+      case "newest": return Number(b.id) - Number(a.id);
+      case "rating": return b.rating - a.rating;
+      default: return 0;
+    }
+  });
 
   return (
     <div className="min-h-screen bg-muted/30">
@@ -68,10 +78,26 @@ function CategoryPage() {
             />
           </div>
         </div>
-        <p className="mb-4 text-sm text-muted-foreground">
-          {list.length} {list.length === 1 ? "result" : "results"}
-          {q && ` for "${query}"`}
-        </p>
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+          <p className="text-sm text-muted-foreground">
+            {list.length} {list.length === 1 ? "result" : "results"}
+            {q && ` for "${query}"`}
+          </p>
+          <label className="flex items-center gap-2 text-sm">
+            <span className="text-muted-foreground">Sort by:</span>
+            <select
+              value={sort}
+              onChange={(e) => setSort(e.target.value as typeof sort)}
+              className="h-9 rounded-md border border-input bg-background px-2 text-sm text-foreground outline-none ring-accent focus:ring-2"
+            >
+              <option value="featured">Featured</option>
+              <option value="price-asc">Price: Low to High</option>
+              <option value="price-desc">Price: High to Low</option>
+              <option value="newest">Newest</option>
+              <option value="rating">Avg. Rating</option>
+            </select>
+          </label>
+        </div>
 
         {list.length === 0 ? (
           <div className="rounded-md bg-card p-10 text-center shadow-[var(--shadow-card)]">
