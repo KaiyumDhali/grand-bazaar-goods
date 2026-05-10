@@ -57,6 +57,13 @@ function CategoryPage() {
     }
   });
 
+  const totalPages = Math.max(1, Math.ceil(list.length / PAGE_SIZE));
+  const currentPage = Math.min(page, totalPages);
+  const pageItems = list.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE);
+
+  // Reset to first page when filters change
+  useEffect(() => { setPage(1); }, [slug, query, sort]);
+
   return (
     <div className="min-h-screen bg-muted/30">
       <SiteHeader />
