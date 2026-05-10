@@ -1,5 +1,5 @@
 import { createFileRoute, Link, notFound } from "@tanstack/react-router";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Search } from "lucide-react";
 import { SiteHeader } from "@/components/SiteHeader";
 import { SiteFooter } from "@/components/SiteFooter";
@@ -36,6 +36,8 @@ function CategoryPage() {
   const { cat } = Route.useLoaderData();
   const [query, setQuery] = useState("");
   const [sort, setSort] = useState<"featured" | "price-asc" | "price-desc" | "newest" | "rating">("featured");
+  const [page, setPage] = useState(1);
+  const PAGE_SIZE = 8;
   const inCategory = products.filter((p) => p.category === slug);
   const q = query.trim().toLowerCase();
   const filtered = q
@@ -54,6 +56,13 @@ function CategoryPage() {
       default: return 0;
     }
   });
+
+  const totalPages = Math.max(1, Math.ceil(list.length / PAGE_SIZE));
+  const currentPage = Math.min(page, totalPages);
+  const pageItems = list.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE);
+
+  // Reset to first page when filters change
+  useEffect(() => { setPage(1); }, [slug, query, sort]);
 
   return (
     <div className="min-h-screen bg-muted/30">
@@ -107,11 +116,44 @@ function CategoryPage() {
             <Link to="/" className="mt-4 inline-block text-link hover:underline">Continue shopping</Link>
           </div>
         ) : (
-          <div className="grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-4">
-            {list.map((p) => (
-              <ProductCard key={p.id} product={p} />
-            ))}
-          </div>
+          <>
+            <div className="grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-4">
+              {pageItems.map((p) => (
+                <ProductCard key={p.id} product={p} />
+              ))}
+            </div>
+            {totalPages > 1 && (
+              <div className="mt-6 flex items-center justify-center gap-2">
+                <button
+                  onClick={() => setPage((p) => Math.max(1, p - 1))}
+                  disabled={currentPage === 1}
+                  className="h-9 rounded-md border border-input bg-background px-3 text-sm disabled:opacity-50"
+                >
+                  Previous
+                </button>
+                {Array.from({ length: totalPages }, (_, i) => i + 1).map((n) => (
+                  <button
+                    key={n}
+                    onClick={() => setPage(n)}
+                    className={`h-9 min-w-9 rounded-md border px-3 text-sm ${
+                      n === currentPage
+                        ? "border-primary bg-primary text-primary-foreground"
+                        : "border-input bg-background"
+                    }`}
+                  >
+                    {n}
+                  </button>
+                ))}
+                <button
+                  onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+                  disabled={currentPage === totalPages}
+                  className="h-9 rounded-md border border-input bg-background px-3 text-sm disabled:opacity-50"
+                >
+                  Next
+                </button>
+              </div>
+            )}
+          </>
         )}
       </main>
       <SiteFooter />
