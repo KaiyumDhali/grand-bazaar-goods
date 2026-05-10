@@ -36,6 +36,8 @@ function CategoryPage() {
   const { cat } = Route.useLoaderData();
   const [query, setQuery] = useState("");
   const [sort, setSort] = useState<"featured" | "price-asc" | "price-desc" | "newest" | "rating">("featured");
+  const [page, setPage] = useState(1);
+  const PAGE_SIZE = 8;
   const inCategory = products.filter((p) => p.category === slug);
   const q = query.trim().toLowerCase();
   const filtered = q
