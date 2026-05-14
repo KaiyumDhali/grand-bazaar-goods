@@ -1,10 +1,12 @@
 import { Link } from "@tanstack/react-router";
-import { Search, ShoppingCart, MapPin, ChevronDown, Menu } from "lucide-react";
+import { Search, ShoppingCart, MapPin, ChevronDown, Menu, Heart } from "lucide-react";
 import { navCategories } from "@/data/mock";
 import { useCart } from "@/context/CartContext";
+import { useWishlist } from "@/context/WishlistContext";
 
 export function SiteHeader() {
   const { totalCount } = useCart();
+  const { count: wishCount } = useWishlist();
   return (
     <header className="sticky top-0 z-50 shadow-md">
       {/* Top bar */}
@@ -55,6 +57,19 @@ export function SiteHeader() {
             <div className="text-[11px] leading-tight">Returns</div>
             <div className="text-sm font-bold leading-tight">& Orders</div>
           </button>
+
+          {/* Wishlist */}
+          <Link to="/wishlist" className="hidden shrink-0 items-end rounded border border-transparent px-2 py-1 hover:border-primary-foreground sm:flex">
+            <div className="relative">
+              <Heart className="h-6 w-6" />
+              {wishCount > 0 && (
+                <span className="absolute -top-1 left-3 flex h-5 min-w-5 items-center justify-center rounded-full bg-accent px-1 text-xs font-bold text-accent-foreground">
+                  {wishCount}
+                </span>
+              )}
+            </div>
+            <span className="ml-1 hidden text-sm font-bold lg:inline">List</span>
+          </Link>
 
           {/* Cart */}
           <Link to="/cart" className="flex shrink-0 items-end rounded border border-transparent px-2 py-1 hover:border-primary-foreground">
