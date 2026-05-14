@@ -1,11 +1,14 @@
 import { Link } from "@tanstack/react-router";
-import { Star } from "lucide-react";
+import { Star, Heart } from "lucide-react";
 import { toast } from "sonner";
 import type { Product } from "@/data/mock";
 import { useCart } from "@/context/CartContext";
+import { useWishlist } from "@/context/WishlistContext";
 
 export function ProductCard({ product }: { product: Product }) {
   const { addItem } = useCart();
+  const { has, toggle } = useWishlist();
+  const wishlisted = has(product.id);
   const discount = product.oldPrice
     ? Math.round(((product.oldPrice - product.price) / product.oldPrice) * 100)
     : 0;
@@ -23,6 +26,23 @@ export function ProductCard({ product }: { product: Product }) {
               {product.badge}
             </span>
           )}
+          <button
+            type="button"
+            aria-label={wishlisted ? "Remove from wishlist" : "Add to wishlist"}
+            onClick={(e) => {
+              e.preventDefault();
+              e.stopPropagation();
+              const added = toggle(product);
+              toast.success(added ? "Added to wishlist" : "Removed from wishlist");
+            }}
+            className="absolute right-2 top-2 z-10 flex h-8 w-8 items-center justify-center rounded-full bg-background/90 shadow-sm transition hover:scale-110 hover:bg-background"
+          >
+            <Heart
+              className={`h-4 w-4 transition ${
+                wishlisted ? "fill-deal text-deal" : "text-muted-foreground"
+              }`}
+            />
+          </button>
           <img
             src={product.image}
             alt={product.title}
