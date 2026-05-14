@@ -5,6 +5,7 @@ import { toast } from "sonner";
 import { SiteHeader } from "@/components/SiteHeader";
 import { SiteFooter } from "@/components/SiteFooter";
 import { ProductCard } from "@/components/ProductCard";
+import { ProductReviews } from "@/components/ProductReviews";
 import { products } from "@/data/mock";
 import { useCart } from "@/context/CartContext";
 
@@ -302,6 +303,13 @@ function ProductPage() {
             </div>
           </aside>
         </div>
+
+        {/* Reviews */}
+        <ProductReviews
+          productId={product.id}
+          baseRating={product.rating}
+          baseCount={product.reviews}
+        />
 
         {/* Related */}
         <section className="mt-8 rounded-md bg-card p-4 shadow-[var(--shadow-card)]">
