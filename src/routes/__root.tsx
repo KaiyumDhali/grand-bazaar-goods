@@ -3,6 +3,7 @@ import { Outlet, Link, createRootRoute, HeadContent, Scripts } from "@tanstack/r
 import appCss from "../styles.css?url";
 import { CartProvider } from "@/context/CartContext";
 import { WishlistProvider } from "@/context/WishlistContext";
+import { ReviewsProvider } from "@/context/ReviewsContext";
 import { Toaster } from "@/components/ui/sonner";
 
 function NotFoundComponent() {
@@ -71,8 +72,10 @@ function RootComponent() {
   return (
     <CartProvider>
       <WishlistProvider>
-        <Outlet />
-        <Toaster />
+        <ReviewsProvider>
+          <Outlet />
+          <Toaster />
+        </ReviewsProvider>
       </WishlistProvider>
     </CartProvider>
   );

@@ -38,7 +38,8 @@ function StarRow({
 }) {
   const [hover, setHover] = useState(0);
   const display = hover || value;
-  const sizeCls = `h-${size} w-${size}`;
+  const sizeCls =
+    size >= 6 ? "h-6 w-6" : size === 5 ? "h-5 w-5" : "h-4 w-4";
   return (
     <div className="flex items-center" role={onChange ? "radiogroup" : undefined}>
       {Array.from({ length: 5 }).map((_, i) => {
