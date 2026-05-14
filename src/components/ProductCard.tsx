@@ -1,11 +1,14 @@
 import { Link } from "@tanstack/react-router";
-import { Star } from "lucide-react";
+import { Star, Heart } from "lucide-react";
 import { toast } from "sonner";
 import type { Product } from "@/data/mock";
 import { useCart } from "@/context/CartContext";
+import { useWishlist } from "@/context/WishlistContext";
 
 export function ProductCard({ product }: { product: Product }) {
   const { addItem } = useCart();
+  const { has, toggle } = useWishlist();
+  const wishlisted = has(product.id);
   const discount = product.oldPrice
     ? Math.round(((product.oldPrice - product.price) / product.oldPrice) * 100)
     : 0;
