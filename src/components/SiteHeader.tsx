@@ -159,14 +159,14 @@ export function SiteHeader() {
             </div>
             <ul className="p-2 text-sm">
               {categories.map((c) => (
-                <li key={c.slug}>
+                <li key={c.href}>
                   <Link
                     to="/category/$slug"
-                    params={{ slug: c.slug }}
+                    params={{ slug: c.href.split("/").pop()! }}
                     onClick={() => setMenuOpen(false)}
                     className="block rounded px-3 py-2 font-medium text-foreground hover:bg-muted"
                   >
-                    {c.title}
+                    {c.name}
                   </Link>
                 </li>
               ))}
