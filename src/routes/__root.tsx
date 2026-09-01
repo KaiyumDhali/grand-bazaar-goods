@@ -76,8 +76,14 @@ function RootComponent() {
     <CartProvider>
       <WishlistProvider>
         <ReviewsProvider>
-          <Outlet />
-          <Toaster />
+          <OrdersProvider>
+            <CouponProvider>
+              <RecentlyViewedProvider>
+                <Outlet />
+                <Toaster />
+              </RecentlyViewedProvider>
+            </CouponProvider>
+          </OrdersProvider>
         </ReviewsProvider>
       </WishlistProvider>
     </CartProvider>
