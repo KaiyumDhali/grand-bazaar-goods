@@ -4,6 +4,9 @@ import appCss from "../styles.css?url";
 import { CartProvider } from "@/context/CartContext";
 import { WishlistProvider } from "@/context/WishlistContext";
 import { ReviewsProvider } from "@/context/ReviewsContext";
+import { OrdersProvider } from "@/context/OrdersContext";
+import { CouponProvider } from "@/context/CouponContext";
+import { RecentlyViewedProvider } from "@/context/RecentlyViewedContext";
 import { Toaster } from "@/components/ui/sonner";
 
 function NotFoundComponent() {
@@ -33,11 +36,11 @@ export const Route = createRootRoute({
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "Lovable App" },
-      { name: "description", content: "Lovable Generated Project" },
-      { name: "author", content: "Lovable" },
-      { property: "og:title", content: "Lovable App" },
-      { property: "og:description", content: "Lovable Generated Project" },
+      { title: "Shopio.bd — Online Marketplace" },
+      { name: "description", content: "Shop electronics, fashion and more with fast delivery on Shopio.bd." },
+      { name: "author", content: "Shopio.bd" },
+      { property: "og:title", content: "Shopio.bd — Online Marketplace" },
+      { property: "og:description", content: "Shop electronics, fashion and more with fast delivery." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
       { name: "twitter:site", content: "@Lovable" },
@@ -73,8 +76,14 @@ function RootComponent() {
     <CartProvider>
       <WishlistProvider>
         <ReviewsProvider>
-          <Outlet />
-          <Toaster />
+          <OrdersProvider>
+            <CouponProvider>
+              <RecentlyViewedProvider>
+                <Outlet />
+                <Toaster />
+              </RecentlyViewedProvider>
+            </CouponProvider>
+          </OrdersProvider>
         </ReviewsProvider>
       </WishlistProvider>
     </CartProvider>

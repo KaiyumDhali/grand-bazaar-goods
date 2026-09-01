@@ -6,6 +6,9 @@ import { toast } from "sonner";
 import { SiteHeader } from "@/components/SiteHeader";
 import { SiteFooter } from "@/components/SiteFooter";
 import { useCart } from "@/context/CartContext";
+import { useOrders } from "@/context/OrdersContext";
+import { useCoupon } from "@/context/CouponContext";
+import { CouponBox } from "@/components/CouponBox";
 
 export const Route = createFileRoute("/checkout")({
   head: () => ({
@@ -51,9 +54,12 @@ function CheckoutPage() {
   const [card, setCard] = useState({ number: "", name: "", expiry: "", cvc: "" });
   const [submitting, setSubmitting] = useState(false);
 
-  const shipping = totalPrice > 50 || totalPrice === 0 ? 0 : 5.99;
-  const tax = totalPrice * 0.05;
-  const grandTotal = totalPrice + shipping + tax;
+  const { addOrder } = useOrders();
+  const { discountFor, freeShipping, remove: removeCoupon } = useCoupon();
+  const discount = discountFor(totalPrice);
+  const shipping = freeShipping || totalPrice > 50 || totalPrice === 0 ? 0 : 5.99;
+  const tax = (totalPrice - discount) * 0.05;
+  const grandTotal = totalPrice - discount + shipping + tax;
 
   if (items.length === 0) {
     return (
@@ -106,10 +112,23 @@ function CheckoutPage() {
     }
 
     setSubmitting(true);
+    const paymentLabel =
+      payment === "card" ? "Credit / Debit card" : payment === "wallet" ? "Mobile wallet" : "Cash on delivery";
+
     setTimeout(() => {
+      addOrder({
+        items,
+        subtotal: totalPrice,
+        shipping,
+        tax,
+        total: grandTotal,
+        paymentMethod: paymentLabel,
+        shippingAddress: result.data,
+      });
       clear();
+      removeCoupon();
       toast.success("Order placed successfully!");
-      navigate({ to: "/" });
+      navigate({ to: "/orders" });
     }, 700);
   };
 
@@ -315,6 +334,12 @@ function CheckoutPage() {
                   </dt>
                   <dd className="text-foreground">${totalPrice.toFixed(2)}</dd>
                 </div>
+                {discount > 0 && (
+                  <div className="flex justify-between">
+                    <dt className="text-muted-foreground">Promo discount</dt>
+                    <dd className="font-semibold text-deal">-${discount.toFixed(2)}</dd>
+                  </div>
+                )}
                 <div className="flex justify-between">
                   <dt className="text-muted-foreground">Shipping</dt>
                   <dd className="text-foreground">
@@ -326,6 +351,8 @@ function CheckoutPage() {
                   <dd className="text-foreground">${tax.toFixed(2)}</dd>
                 </div>
               </dl>
+
+              <CouponBox subtotal={totalPrice} />
 
               <hr className="my-3 border-border" />
 

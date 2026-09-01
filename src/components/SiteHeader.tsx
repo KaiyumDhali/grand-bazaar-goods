@@ -1,12 +1,32 @@
-import { Link } from "@tanstack/react-router";
-import { Search, ShoppingCart, MapPin, ChevronDown, Menu, Heart } from "lucide-react";
-import { navCategories } from "@/data/mock";
+import { useState } from "react";
+import { Link, useNavigate } from "@tanstack/react-router";
+import { Search, ShoppingCart, MapPin, ChevronDown, Menu, Heart, X } from "lucide-react";
+import { categories, navCategories } from "@/data/mock";
 import { useCart } from "@/context/CartContext";
 import { useWishlist } from "@/context/WishlistContext";
+
+const slugMap: Record<string, string> = {
+  Electronics: "electronics",
+  Computers: "computers",
+  Fashion: "fashion",
+  Audio: "audio",
+  Wearables: "wearables",
+  Home: "home",
+};
 
 export function SiteHeader() {
   const { totalCount } = useCart();
   const { count: wishCount } = useWishlist();
+  const navigate = useNavigate();
+  const [query, setQuery] = useState("");
+  const [menuOpen, setMenuOpen] = useState(false);
+
+  const submitSearch = (e: React.FormEvent) => {
+    e.preventDefault();
+    const q = query.trim();
+    navigate({ to: "/search", search: { q, sort: "relevance" } });
+  };
+
   return (
     <header className="sticky top-0 z-50 shadow-md">
       {/* Top bar */}
@@ -30,33 +50,40 @@ export function SiteHeader() {
           </button>
 
           {/* Search */}
-          <div className="flex h-10 flex-1 overflow-hidden rounded-md ring-accent focus-within:ring-2">
-            <button className="hidden items-center gap-1 bg-muted px-3 text-xs text-foreground hover:bg-muted/80 sm:flex">
+          <form onSubmit={submitSearch} className="flex h-10 flex-1 overflow-hidden rounded-md ring-accent focus-within:ring-2">
+            <button
+              type="button"
+              onClick={() => setMenuOpen((o) => !o)}
+              className="hidden items-center gap-1 bg-muted px-3 text-xs text-foreground hover:bg-muted/80 sm:flex"
+            >
               All <ChevronDown className="h-3 w-3" />
             </button>
             <input
               type="text"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
               placeholder="Search shopio.bd"
+              aria-label="Search products"
               className="min-w-0 flex-1 bg-background px-3 text-sm text-foreground outline-none"
             />
-            <button className="flex items-center justify-center bg-accent px-3 text-accent-foreground hover:brightness-95 md:px-4">
+            <button type="submit" aria-label="Search" className="flex items-center justify-center bg-accent px-3 text-accent-foreground hover:brightness-95 md:px-4">
               <Search className="h-5 w-5" />
             </button>
-          </div>
+          </form>
 
           {/* Account */}
-          <button className="hidden shrink-0 rounded border border-transparent px-2 py-1 text-left hover:border-primary-foreground md:block">
+          <Link to="/account" className="hidden shrink-0 rounded border border-transparent px-2 py-1 text-left hover:border-primary-foreground md:block">
             <div className="text-[11px] leading-tight">Hello, sign in</div>
             <div className="flex items-center text-sm font-bold leading-tight">
               Account & Lists <ChevronDown className="ml-0.5 h-3 w-3" />
             </div>
-          </button>
+          </Link>
 
           {/* Orders */}
-          <button className="hidden shrink-0 rounded border border-transparent px-2 py-1 text-left hover:border-primary-foreground lg:block">
+          <Link to="/orders" className="hidden shrink-0 rounded border border-transparent px-2 py-1 text-left hover:border-primary-foreground lg:block">
             <div className="text-[11px] leading-tight">Returns</div>
             <div className="text-sm font-bold leading-tight">& Orders</div>
-          </button>
+          </Link>
 
           {/* Wishlist */}
           <Link to="/wishlist" className="hidden shrink-0 items-end rounded border border-transparent px-2 py-1 hover:border-primary-foreground sm:flex">
@@ -87,15 +114,13 @@ export function SiteHeader() {
       {/* Categories nav */}
       <div className="bg-secondary text-secondary-foreground">
         <div className="mx-auto flex max-w-[1500px] items-center gap-1 overflow-x-auto px-2 py-1 text-sm md:px-4">
-          <button className="flex shrink-0 items-center gap-1 rounded border border-transparent px-2 py-1 font-bold hover:border-secondary-foreground">
+          <button
+            onClick={() => setMenuOpen((o) => !o)}
+            className="flex shrink-0 items-center gap-1 rounded border border-transparent px-2 py-1 font-bold hover:border-secondary-foreground"
+          >
             <Menu className="h-4 w-4" /> All
           </button>
           {navCategories.slice(1).map((c) => {
-            const slugMap: Record<string, string> = {
-              "Electronics": "electronics",
-              "Computers": "computers",
-              "Fashion": "fashion",
-            };
             const slug = slugMap[c];
             return slug ? (
               <Link
@@ -107,16 +132,67 @@ export function SiteHeader() {
                 {c}
               </Link>
             ) : (
-              <button
+              <Link
                 key={c}
+                to={c === "Today's Deals" ? "/deals" : "/search"}
+                search={c === "Today's Deals" ? undefined : { q: c, sort: "relevance" }}
                 className="shrink-0 rounded border border-transparent px-2 py-1 hover:border-secondary-foreground"
               >
                 {c}
-              </button>
+              </Link>
             );
           })}
         </div>
       </div>
+
+      {/* All menu drawer */}
+      {menuOpen && (
+        <div className="fixed inset-0 z-50 bg-foreground/50" onClick={() => setMenuOpen(false)}>
+          <nav
+            onClick={(e) => e.stopPropagation()}
+            className="h-full w-72 max-w-[85vw] overflow-y-auto bg-card shadow-xl"
+          >
+            <div className="flex items-center justify-between bg-primary px-4 py-3 text-primary-foreground">
+              <span className="text-lg font-bold">Shop by category</span>
+              <button aria-label="Close menu" onClick={() => setMenuOpen(false)}>
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+            <ul className="p-2 text-sm">
+              {categories.map((c) => (
+                <li key={c.href}>
+                  <Link
+                    to="/category/$slug"
+                    params={{ slug: c.href.split("/").pop()! }}
+                    onClick={() => setMenuOpen(false)}
+                    className="block rounded px-3 py-2 font-medium text-foreground hover:bg-muted"
+                  >
+                    {c.name}
+                  </Link>
+                </li>
+              ))}
+              <li className="my-2 border-t border-border" />
+              {[
+                { to: "/deals", label: "Today's Deals" },
+                { to: "/orders", label: "Your Orders" },
+                { to: "/wishlist", label: "Your Wishlist" },
+                { to: "/account", label: "Your Account" },
+                { to: "/help", label: "Customer Service" },
+              ].map((l) => (
+                <li key={l.to}>
+                  <Link
+                    to={l.to}
+                    onClick={() => setMenuOpen(false)}
+                    className="block rounded px-3 py-2 font-medium text-foreground hover:bg-muted"
+                  >
+                    {l.label}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </nav>
+        </div>
+      )}
     </header>
   );
 }

@@ -3,6 +3,9 @@ import { Minus, Plus, Trash2, ShoppingCart } from "lucide-react";
 import { SiteHeader } from "@/components/SiteHeader";
 import { SiteFooter } from "@/components/SiteFooter";
 import { useCart } from "@/context/CartContext";
+import { useCoupon } from "@/context/CouponContext";
+import { CouponBox } from "@/components/CouponBox";
+import { RecentlyViewed } from "@/components/RecentlyViewed";
 
 export const Route = createFileRoute("/cart")({
   head: () => ({
@@ -18,9 +21,11 @@ export const Route = createFileRoute("/cart")({
 
 function CartPage() {
   const { items, totalCount, totalPrice, updateQuantity, removeItem, clear } = useCart();
-  const shipping = totalPrice > 50 || totalPrice === 0 ? 0 : 5.99;
-  const tax = totalPrice * 0.05;
-  const grandTotal = totalPrice + shipping + tax;
+  const { discountFor, freeShipping } = useCoupon();
+  const discount = discountFor(totalPrice);
+  const shipping = freeShipping || totalPrice > 50 || totalPrice === 0 ? 0 : 5.99;
+  const tax = (totalPrice - discount) * 0.05;
+  const grandTotal = totalPrice - discount + shipping + tax;
 
   return (
     <div className="min-h-screen bg-muted/30">
@@ -150,6 +155,12 @@ function CartPage() {
                     <dt className="text-muted-foreground">Subtotal</dt>
                     <dd className="text-foreground">${totalPrice.toFixed(2)}</dd>
                   </div>
+                  {discount > 0 && (
+                    <div className="flex justify-between">
+                      <dt className="text-muted-foreground">Promo discount</dt>
+                      <dd className="font-semibold text-deal">-${discount.toFixed(2)}</dd>
+                    </div>
+                  )}
                   <div className="flex justify-between">
                     <dt className="text-muted-foreground">Shipping</dt>
                     <dd className="text-foreground">
@@ -161,6 +172,7 @@ function CartPage() {
                     <dd className="text-foreground">${tax.toFixed(2)}</dd>
                   </div>
                 </dl>
+                <CouponBox subtotal={totalPrice} />
                 <hr className="my-3 border-border" />
                 <div className="flex items-baseline justify-between">
                   <span className="text-base font-bold text-foreground">Total</span>
@@ -184,6 +196,7 @@ function CartPage() {
             </aside>
           </div>
         )}
+        <RecentlyViewed />
       </main>
       <SiteFooter />
     </div>
