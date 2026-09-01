@@ -24,7 +24,7 @@ export function SiteHeader() {
   const submitSearch = (e: React.FormEvent) => {
     e.preventDefault();
     const q = query.trim();
-    navigate({ to: "/search", search: q ? { q } : {} });
+    navigate({ to: "/search", search: { q, sort: "relevance" } });
   };
 
   return (
@@ -134,7 +134,8 @@ export function SiteHeader() {
             ) : (
               <Link
                 key={c}
-                to="/deals"
+                to={c === "Today's Deals" ? "/deals" : "/search"}
+                search={c === "Today's Deals" ? undefined : { q: c, sort: "relevance" }}
                 className="shrink-0 rounded border border-transparent px-2 py-1 hover:border-secondary-foreground"
               >
                 {c}
