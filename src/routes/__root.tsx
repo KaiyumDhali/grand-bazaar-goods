@@ -4,6 +4,9 @@ import appCss from "../styles.css?url";
 import { CartProvider } from "@/context/CartContext";
 import { WishlistProvider } from "@/context/WishlistContext";
 import { ReviewsProvider } from "@/context/ReviewsContext";
+import { OrdersProvider } from "@/context/OrdersContext";
+import { CouponProvider } from "@/context/CouponContext";
+import { RecentlyViewedProvider } from "@/context/RecentlyViewedContext";
 import { Toaster } from "@/components/ui/sonner";
 
 function NotFoundComponent() {
