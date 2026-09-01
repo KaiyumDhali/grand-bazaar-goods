@@ -1,8 +1,44 @@
-const cols = [
-  { title: "Get to Know Us", links: ["About shopio.bd", "Careers", "Press Releases", "Sustainability"] },
-  { title: "Make Money with Us", links: ["Sell on shopio.bd", "Become an Affiliate", "Advertise Your Products", "Self-Publish"] },
-  { title: "Payment Products", links: ["Business Card", "Shop with Points", "Reload Your Balance", "Currency Converter"] },
-  { title: "Let Us Help You", links: ["Your Account", "Your Orders", "Shipping Rates & Policies", "Returns & Replacements", "Help"] },
+import { Link } from "@tanstack/react-router";
+
+type FooterLink = { label: string; to: string };
+
+const cols: { title: string; links: FooterLink[] }[] = [
+  {
+    title: "Get to Know Us",
+    links: [
+      { label: "About shopio.bd", to: "/about" },
+      { label: "Careers", to: "/about" },
+      { label: "Press Releases", to: "/about" },
+      { label: "Contact Us", to: "/contact" },
+    ],
+  },
+  {
+    title: "Make Money with Us",
+    links: [
+      { label: "Sell on shopio.bd", to: "/contact" },
+      { label: "Become an Affiliate", to: "/contact" },
+      { label: "Advertise Your Products", to: "/contact" },
+      { label: "Today's Deals", to: "/deals" },
+    ],
+  },
+  {
+    title: "Shop & Save",
+    links: [
+      { label: "Today's Deals", to: "/deals" },
+      { label: "Your Wishlist", to: "/wishlist" },
+      { label: "Your Cart", to: "/cart" },
+      { label: "Browse Electronics", to: "/category/electronics" },
+    ],
+  },
+  {
+    title: "Let Us Help You",
+    links: [
+      { label: "Your Account", to: "/account" },
+      { label: "Your Orders", to: "/orders" },
+      { label: "Shipping & Returns", to: "/help" },
+      { label: "Help Center", to: "/help" },
+    ],
+  },
 ];
 
 export function SiteFooter() {
@@ -22,8 +58,10 @@ export function SiteFooter() {
               <h4 className="mb-3 text-base font-bold">{c.title}</h4>
               <ul className="space-y-2 text-sm text-primary-foreground/80">
                 {c.links.map((l) => (
-                  <li key={l}>
-                    <a href="#" className="hover:underline">{l}</a>
+                  <li key={l.label}>
+                    <Link to={l.to} className="hover:underline">
+                      {l.label}
+                    </Link>
                   </li>
                 ))}
               </ul>
