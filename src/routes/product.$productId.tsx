@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { createFileRoute, Link, notFound } from "@tanstack/react-router";
 import { Star, Truck, ShieldCheck, RotateCcw, Heart, Minus, Plus } from "lucide-react";
 import { toast } from "sonner";
@@ -8,6 +8,8 @@ import { ProductCard } from "@/components/ProductCard";
 import { ProductReviews } from "@/components/ProductReviews";
 import { products } from "@/data/mock";
 import { useCart } from "@/context/CartContext";
+import { useRecentlyViewed } from "@/context/RecentlyViewedContext";
+import { RecentlyViewed } from "@/components/RecentlyViewed";
 
 export const Route = createFileRoute("/product/$productId")({
   loader: ({ params }) => {
@@ -75,6 +77,11 @@ function ProductPage() {
 
   const related = products.filter((p) => p.id !== product.id).slice(0, 4);
   const { addItem } = useCart();
+  const { push: pushRecent } = useRecentlyViewed();
+  useEffect(() => {
+    pushRecent(product.id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [product.id]);
 
   const handleAddToCart = () => {
     addItem(product, qty);
@@ -324,6 +331,7 @@ function ProductPage() {
         </section>
       </main>
 
+      <div className="mx-auto max-w-[1500px] px-2 md:px-4"><RecentlyViewed excludeId={product.id} /></div>
       <SiteFooter />
     </div>
   );
