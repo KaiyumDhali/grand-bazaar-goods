@@ -1,7 +1,7 @@
 import { useRef, useState } from "react";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { Search, ShoppingCart, MapPin, ChevronDown, Menu, Heart, X } from "lucide-react";
-import { categories, navCategories } from "@/data/mock";
+import { categories, navCategories, products } from "@/data/mock";
 import { useCart } from "@/context/CartContext";
 import { useWishlist } from "@/context/WishlistContext";
 
