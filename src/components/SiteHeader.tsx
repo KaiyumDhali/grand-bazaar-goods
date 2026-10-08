@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { Search, ShoppingCart, MapPin, ChevronDown, Menu, Heart, X } from "lucide-react";
 import { categories, navCategories } from "@/data/mock";
@@ -20,6 +20,24 @@ export function SiteHeader() {
   const navigate = useNavigate();
   const [query, setQuery] = useState("");
   const [menuOpen, setMenuOpen] = useState(false);
+  const [megaOpen, setMegaOpen] = useState(false);
+  const [hoveredSlug, setHoveredSlug] = useState<string | null>(null);
+  const closeTimer = useRef<number | null>(null);
+
+  const openMega = () => {
+    if (closeTimer.current) {
+      window.clearTimeout(closeTimer.current);
+      closeTimer.current = null;
+    }
+    setMegaOpen(true);
+  };
+  const scheduleCloseMega = () => {
+    if (closeTimer.current) window.clearTimeout(closeTimer.current);
+    closeTimer.current = window.setTimeout(() => {
+      setMegaOpen(false);
+      setHoveredSlug(null);
+    }, 180);
+  };
 
   const submitSearch = (e: React.FormEvent) => {
     e.preventDefault();
@@ -115,7 +133,11 @@ export function SiteHeader() {
       <div className="bg-secondary text-secondary-foreground">
         <div className="mx-auto flex max-w-[1500px] items-center gap-1 overflow-x-auto px-2 py-1 text-sm md:px-4">
           <button
-            onClick={() => setMenuOpen((o) => !o)}
+            onClick={() => {
+              if (typeof window !== "undefined" && window.innerWidth < 768) setMenuOpen(true);
+            }}
+            onMouseEnter={openMega}
+            onMouseLeave={scheduleCloseMega}
             className="flex shrink-0 items-center gap-1 rounded border border-transparent px-2 py-1 font-bold hover:border-secondary-foreground"
           >
             <Menu className="h-4 w-4" /> All
