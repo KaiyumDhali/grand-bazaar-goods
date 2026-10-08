@@ -30,6 +30,7 @@ export function SiteHeader() {
       closeTimer.current = null;
     }
     setMegaOpen(true);
+    setHoveredSlug((s) => s ?? categories[0]?.href.split("/").pop() ?? null);
   };
   const scheduleCloseMega = () => {
     if (closeTimer.current) window.clearTimeout(closeTimer.current);
