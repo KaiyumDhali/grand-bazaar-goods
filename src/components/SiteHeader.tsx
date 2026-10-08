@@ -1,7 +1,7 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { Search, ShoppingCart, MapPin, ChevronDown, Menu, Heart, X } from "lucide-react";
-import { categories, navCategories } from "@/data/mock";
+import { categories, navCategories, products } from "@/data/mock";
 import { useCart } from "@/context/CartContext";
 import { useWishlist } from "@/context/WishlistContext";
 
@@ -20,6 +20,25 @@ export function SiteHeader() {
   const navigate = useNavigate();
   const [query, setQuery] = useState("");
   const [menuOpen, setMenuOpen] = useState(false);
+  const [megaOpen, setMegaOpen] = useState(false);
+  const [hoveredSlug, setHoveredSlug] = useState<string | null>(null);
+  const closeTimer = useRef<number | null>(null);
+
+  const openMega = () => {
+    if (closeTimer.current) {
+      window.clearTimeout(closeTimer.current);
+      closeTimer.current = null;
+    }
+    setMegaOpen(true);
+    setHoveredSlug((s) => s ?? categories[0]?.href.split("/").pop() ?? null);
+  };
+  const scheduleCloseMega = () => {
+    if (closeTimer.current) window.clearTimeout(closeTimer.current);
+    closeTimer.current = window.setTimeout(() => {
+      setMegaOpen(false);
+      setHoveredSlug(null);
+    }, 180);
+  };
 
   const submitSearch = (e: React.FormEvent) => {
     e.preventDefault();
@@ -115,7 +134,11 @@ export function SiteHeader() {
       <div className="bg-secondary text-secondary-foreground">
         <div className="mx-auto flex max-w-[1500px] items-center gap-1 overflow-x-auto px-2 py-1 text-sm md:px-4">
           <button
-            onClick={() => setMenuOpen((o) => !o)}
+            onClick={() => {
+              if (typeof window !== "undefined" && window.innerWidth < 768) setMenuOpen(true);
+            }}
+            onMouseEnter={openMega}
+            onMouseLeave={scheduleCloseMega}
             className="flex shrink-0 items-center gap-1 rounded border border-transparent px-2 py-1 font-bold hover:border-secondary-foreground"
           >
             <Menu className="h-4 w-4" /> All
@@ -144,6 +167,100 @@ export function SiteHeader() {
           })}
         </div>
       </div>
+
+      {/* All-categories hover mega menu (desktop) */}
+      {megaOpen && (
+        <div
+          className="absolute left-0 top-full z-40 hidden shadow-2xl md:block"
+          onMouseEnter={openMega}
+          onMouseLeave={scheduleCloseMega}
+        >
+          <div className="flex overflow-hidden rounded-b-md border border-border bg-card">
+            <ul className="w-64 shrink-0 border-r border-border py-2 text-sm">
+              {categories.map((c) => {
+                const slug = c.href.split("/").pop()!;
+                const active = hoveredSlug === slug;
+                return (
+                  <li key={c.href} onMouseEnter={() => setHoveredSlug(slug)}>
+                    <Link
+                      to="/category/$slug"
+                      params={{ slug }}
+                      className={`flex items-center justify-between px-4 py-2 font-medium text-foreground transition-colors ${
+                        active ? "bg-muted text-foreground" : "hover:bg-muted/60"
+                      }`}
+                    >
+                      {c.name}
+                      <ChevronDown className="h-3 w-3 -rotate-90 text-muted-foreground" />
+                    </Link>
+                  </li>
+                );
+              })}
+              <li className="my-2 border-t border-border" />
+              {[
+                { to: "/deals", label: "Today's Deals" },
+                { to: "/orders", label: "Your Orders" },
+                { to: "/wishlist", label: "Your Wishlist" },
+                { to: "/account", label: "Your Account" },
+                { to: "/help", label: "Help Center" },
+                { to: "/about", label: "About Us" },
+                { to: "/contact", label: "Contact Us" },
+              ].map((l) => (
+                <li key={l.to}>
+                  <Link
+                    to={l.to}
+                    className="block px-4 py-1.5 text-muted-foreground hover:bg-muted/60 hover:text-foreground"
+                  >
+                    {l.label}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+            <div className="w-[24rem] p-4">
+              {(() => {
+                const cat = categories.find((c) => c.href.split("/").pop() === hoveredSlug);
+                const items = products.filter((p) => p.category === hoveredSlug).slice(0, 4);
+                if (!cat) return null;
+                return (
+                  <>
+                    <div className="flex items-center justify-between">
+                      <h3 className="text-sm font-bold uppercase tracking-wide text-muted-foreground">
+                        {cat.name}
+                      </h3>
+                      <Link
+                        to="/category/$slug"
+                        params={{ slug: hoveredSlug! }}
+                        className="text-xs font-semibold text-primary hover:underline"
+                      >
+                        Shop all →
+                      </Link>
+                    </div>
+                    <div className="mt-3 grid grid-cols-2 gap-3">
+                      {items.map((p) => (
+                        <Link
+                          key={p.id}
+                          to="/product/$productId"
+                          params={{ productId: p.id }}
+                          className="group flex gap-2 rounded-md p-1 hover:bg-muted/60"
+                        >
+                          <img src={p.image} alt={p.title} className="h-16 w-16 shrink-0 rounded object-cover" />
+                          <div className="min-w-0">
+                            <div className="line-clamp-2 text-xs font-medium text-foreground group-hover:text-primary">
+                              {p.title}
+                            </div>
+                            <div className="mt-1 text-xs font-bold text-foreground">
+                              ${p.price.toFixed(2)}
+                            </div>
+                          </div>
+                        </Link>
+                      ))}
+                    </div>
+                  </>
+                );
+              })()}
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* All menu drawer */}
       {menuOpen && (
