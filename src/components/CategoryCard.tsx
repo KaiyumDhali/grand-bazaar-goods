@@ -1,8 +1,8 @@
 import { Link } from "@tanstack/react-router";
-import type { Category } from "@/data/mock";
+import type { Category } from "@/lib/types";
 
 export function CategoryCard({ category }: { category: Category }) {
-  const slug = category.href.split("/").pop() ?? "";
+  const slug = category.slug;
   return (
     <article className="group flex flex-col rounded-md bg-card p-4 shadow-[var(--shadow-card)] transition-[var(--transition-smooth)] hover:shadow-[var(--shadow-card-hover)]">
       <h3 className="mb-3 text-base font-bold text-foreground">{category.name}</h3>
@@ -12,7 +12,7 @@ export function CategoryCard({ category }: { category: Category }) {
         className="block aspect-square overflow-hidden rounded bg-muted/40"
       >
         <img
-          src={category.image}
+          src={category.image ?? undefined}
           alt={category.name}
           loading="lazy"
           className="h-full w-full object-contain p-2 transition-transform duration-300 group-hover:scale-105"

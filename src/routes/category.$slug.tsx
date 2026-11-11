@@ -4,7 +4,9 @@ import { Search } from "lucide-react";
 import { SiteHeader } from "@/components/SiteHeader";
 import { SiteFooter } from "@/components/SiteFooter";
 import { ProductCard } from "@/components/ProductCard";
-import { products, categories } from "@/data/mock";
+import { api, ApiError } from "@/lib/api";
+import { useProducts } from "@/lib/queries";
+import { GridSkeleton, LoadError } from "@/components/QueryStatus";
 
 export const Route = createFileRoute("/category/$slug")({
   component: CategoryPage,
@@ -13,20 +15,29 @@ export const Route = createFileRoute("/category/$slug")({
       <SiteHeader />
       <main className="mx-auto max-w-[1500px] px-4 py-16 text-center">
         <h1 className="text-2xl font-bold">Category not found</h1>
-        <Link to="/" className="mt-4 inline-block text-link hover:underline">Back to home</Link>
+        <Link to="/" className="mt-4 inline-block text-link hover:underline">
+          Back to home
+        </Link>
       </main>
       <SiteFooter />
     </div>
   ),
-  loader: ({ params }) => {
-    const cat = categories.find((c) => c.href.endsWith(`/${params.slug}`));
-    if (!cat) throw notFound();
-    return { cat };
+  loader: async ({ params }) => {
+    try {
+      const cat = await api.category(params.slug);
+      return { cat };
+    } catch (e) {
+      if (e instanceof ApiError && e.status === 404) throw notFound();
+      throw e;
+    }
   },
   head: ({ loaderData }) => ({
     meta: [
       { title: `${loaderData?.cat.name ?? "Category"} — Shopio.bd` },
-      { name: "description", content: `Shop ${loaderData?.cat.name ?? ""} on Shopio.bd with great deals and fast delivery.` },
+      {
+        name: "description",
+        content: `Shop ${loaderData?.cat.name ?? ""} on Shopio.bd with great deals and fast delivery.`,
+      },
     ],
   }),
 });
@@ -35,41 +46,43 @@ function CategoryPage() {
   const { slug } = Route.useParams();
   const { cat } = Route.useLoaderData();
   const [query, setQuery] = useState("");
-  const [sort, setSort] = useState<"featured" | "price-asc" | "price-desc" | "newest" | "rating">("featured");
+  const [sort, setSort] = useState<"featured" | "price-asc" | "price-desc" | "newest" | "rating">(
+    "featured",
+  );
   const [page, setPage] = useState(1);
   const PAGE_SIZE = 8;
-  const inCategory = products.filter((p) => p.category === slug);
-  const q = query.trim().toLowerCase();
-  const filtered = q
-    ? inCategory.filter(
-        (p) =>
-          p.title.toLowerCase().includes(q) ||
-          p.brand?.toLowerCase().includes(q),
-      )
-    : inCategory;
-  const list = [...filtered].sort((a, b) => {
-    switch (sort) {
-      case "price-asc": return a.price - b.price;
-      case "price-desc": return b.price - a.price;
-      case "newest": return Number(b.id) - Number(a.id);
-      case "rating": return b.rating - a.rating;
-      default: return 0;
-    }
-  });
+  const [debounced, setDebounced] = useState("");
+  useEffect(() => {
+    const t = setTimeout(() => setDebounced(query), 300);
+    return () => clearTimeout(t);
+  }, [query]);
+  const q = debounced.trim();
 
-  const totalPages = Math.max(1, Math.ceil(list.length / PAGE_SIZE));
+  const productsQuery = useProducts({
+    category: slug,
+    q: q || undefined,
+    sort: sort === "featured" ? "relevance" : sort,
+    page,
+    perPage: PAGE_SIZE,
+  });
+  const pageItems = productsQuery.data?.data ?? [];
+  const total = productsQuery.data?.meta.total ?? 0;
+  const totalPages = Math.max(1, productsQuery.data?.meta.last_page ?? 1);
   const currentPage = Math.min(page, totalPages);
-  const pageItems = list.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE);
 
   // Reset to first page when filters change
-  useEffect(() => { setPage(1); }, [slug, query, sort]);
+  useEffect(() => {
+    setPage(1);
+  }, [slug, q, sort]);
 
   return (
     <div className="min-h-screen bg-muted/30">
       <SiteHeader />
       <main className="mx-auto max-w-[1500px] px-2 py-6 md:px-4">
         <nav className="mb-4 text-sm text-muted-foreground">
-          <Link to="/" className="text-link hover:underline">Home</Link>
+          <Link to="/" className="text-link hover:underline">
+            Home
+          </Link>
           <span className="mx-2">/</span>
           <span className="text-foreground">{cat.name}</span>
         </nav>
@@ -89,8 +102,8 @@ function CategoryPage() {
         </div>
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
           <p className="text-sm text-muted-foreground">
-            {list.length} {list.length === 1 ? "result" : "results"}
-            {q && ` for "${query}"`}
+            {total} {total === 1 ? "result" : "results"}
+            {q && ` for "${q}"`}
           </p>
           <label className="flex items-center gap-2 text-sm">
             <span className="text-muted-foreground">Sort by:</span>
@@ -108,12 +121,18 @@ function CategoryPage() {
           </label>
         </div>
 
-        {list.length === 0 ? (
+        {productsQuery.isLoading ? (
+          <GridSkeleton count={8} />
+        ) : productsQuery.isError ? (
+          <LoadError error={productsQuery.error} onRetry={() => productsQuery.refetch()} />
+        ) : pageItems.length === 0 ? (
           <div className="rounded-md bg-card p-10 text-center shadow-[var(--shadow-card)]">
             <p className="text-muted-foreground">
-              {q ? `No products match "${query}" in ${cat.name}.` : "No products in this category yet."}
+              {q ? `No products match "${q}" in ${cat.name}.` : "No products in this category yet."}
             </p>
-            <Link to="/" className="mt-4 inline-block text-link hover:underline">Continue shopping</Link>
+            <Link to="/" className="mt-4 inline-block text-link hover:underline">
+              Continue shopping
+            </Link>
           </div>
         ) : (
           <>

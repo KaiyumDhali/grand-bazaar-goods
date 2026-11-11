@@ -1,11 +1,14 @@
 import { useState } from "react";
 import { Tag, X } from "lucide-react";
 import { toast } from "sonner";
-import { COUPONS, useCoupon } from "@/context/CouponContext";
+import { useCoupon } from "@/context/CouponContext";
+import { usePublicCoupons } from "@/lib/queries";
 
 export function CouponBox({ subtotal }: { subtotal: number }) {
   const { coupon, apply, remove } = useCoupon();
   const [code, setCode] = useState("");
+  const [checking, setChecking] = useState(false);
+  const { data: publicCoupons } = usePublicCoupons();
 
   return (
     <div className="mt-3 rounded-md border border-dashed border-border p-3">
@@ -41,21 +44,28 @@ export function CouponBox({ subtotal }: { subtotal: number }) {
           />
           <button
             type="button"
-            onClick={() => {
-              const res = apply(code, subtotal);
-              res.ok ? toast.success(res.message) : toast.error(res.message);
-              if (res.ok) setCode("");
+            disabled={checking || !code.trim()}
+            onClick={async () => {
+              setChecking(true);
+              const res = await apply(code, subtotal);
+              setChecking(false);
+              if (res.ok) {
+                toast.success(res.message);
+                setCode("");
+              } else {
+                toast.error(res.message);
+              }
             }}
-            className="rounded-md bg-secondary px-3 py-1.5 text-xs font-bold text-secondary-foreground hover:brightness-110"
+            className="rounded-md bg-secondary px-3 py-1.5 text-xs font-bold text-secondary-foreground hover:brightness-110 disabled:opacity-60"
           >
-            Apply
+            {checking ? "..." : "Apply"}
           </button>
         </div>
       )}
 
-      {!coupon && (
+      {!coupon && publicCoupons && publicCoupons.length > 0 && (
         <p className="mt-2 text-[11px] text-muted-foreground">
-          Try: {COUPONS.map((c) => c.code).join(", ")}
+          Try: {publicCoupons.map((c) => c.code).join(", ")}
         </p>
       )}
     </div>

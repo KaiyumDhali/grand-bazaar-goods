@@ -1,13 +1,9 @@
 import { Link } from "@tanstack/react-router";
 import { useRecentlyViewed } from "@/context/RecentlyViewedContext";
-import { products } from "@/data/mock";
 
 export function RecentlyViewed({ excludeId }: { excludeId?: string }) {
-  const { ids, clear } = useRecentlyViewed();
-  const list = ids
-    .filter((id) => id !== excludeId)
-    .map((id) => products.find((p) => p.id === id))
-    .filter((p): p is (typeof products)[number] => Boolean(p));
+  const { items, clear } = useRecentlyViewed();
+  const list = items.filter((p) => p.id !== excludeId);
 
   if (list.length === 0) return null;
 

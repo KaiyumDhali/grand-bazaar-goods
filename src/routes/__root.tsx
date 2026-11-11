@@ -1,9 +1,11 @@
 import { Outlet, Link, createRootRoute, HeadContent, Scripts } from "@tanstack/react-router";
 
 import appCss from "../styles.css?url";
+import { useState } from "react";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { AuthProvider } from "@/context/AuthContext";
 import { CartProvider } from "@/context/CartContext";
 import { WishlistProvider } from "@/context/WishlistContext";
-import { ReviewsProvider } from "@/context/ReviewsContext";
 import { OrdersProvider } from "@/context/OrdersContext";
 import { CouponProvider } from "@/context/CouponContext";
 import { RecentlyViewedProvider } from "@/context/RecentlyViewedContext";
@@ -37,10 +39,16 @@ export const Route = createRootRoute({
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
       { title: "Shopio.bd — Online Marketplace" },
-      { name: "description", content: "Shop electronics, fashion and more with fast delivery on Shopio.bd." },
+      {
+        name: "description",
+        content: "Shop electronics, fashion and more with fast delivery on Shopio.bd.",
+      },
       { name: "author", content: "Shopio.bd" },
       { property: "og:title", content: "Shopio.bd — Online Marketplace" },
-      { property: "og:description", content: "Shop electronics, fashion and more with fast delivery." },
+      {
+        property: "og:description",
+        content: "Shop electronics, fashion and more with fast delivery.",
+      },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
       { name: "twitter:site", content: "@Lovable" },
@@ -72,20 +80,30 @@ function RootShell({ children }: { children: React.ReactNode }) {
 }
 
 function RootComponent() {
+  // One client per browser session (and per server request), never shared between users.
+  const [queryClient] = useState(
+    () =>
+      new QueryClient({
+        defaultOptions: { queries: { staleTime: 60_000, retry: 1, refetchOnWindowFocus: false } },
+      }),
+  );
+
   return (
-    <CartProvider>
-      <WishlistProvider>
-        <ReviewsProvider>
-          <OrdersProvider>
-            <CouponProvider>
-              <RecentlyViewedProvider>
-                <Outlet />
-                <Toaster />
-              </RecentlyViewedProvider>
-            </CouponProvider>
-          </OrdersProvider>
-        </ReviewsProvider>
-      </WishlistProvider>
-    </CartProvider>
+    <QueryClientProvider client={queryClient}>
+      <AuthProvider>
+        <CartProvider>
+          <WishlistProvider>
+            <OrdersProvider>
+              <CouponProvider>
+                <RecentlyViewedProvider>
+                  <Outlet />
+                  <Toaster />
+                </RecentlyViewedProvider>
+              </CouponProvider>
+            </OrdersProvider>
+          </WishlistProvider>
+        </CartProvider>
+      </AuthProvider>
+    </QueryClientProvider>
   );
 }

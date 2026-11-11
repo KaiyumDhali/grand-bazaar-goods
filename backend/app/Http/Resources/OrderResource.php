@@ -48,6 +48,7 @@ class OrderResource extends JsonResource
                 'country' => $this->ship_country,
             ],
             $this->mergeWhen((bool) $request->user('sanctum')?->isAdmin(), [
+                'dbId' => $this->id,
                 'userId' => $this->user_id,
             ]),
         ];

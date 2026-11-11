@@ -3,6 +3,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { z } from "zod";
 import { Mail, Phone, MapPin } from "lucide-react";
 import { toast } from "sonner";
+import { api, ApiError, errorMessage } from "@/lib/api";
 import { SiteHeader } from "@/components/SiteHeader";
 import { SiteFooter } from "@/components/SiteFooter";
 
@@ -10,9 +11,15 @@ export const Route = createFileRoute("/contact")({
   head: () => ({
     meta: [
       { title: "Contact Shopio.bd — Support & Enquiries" },
-      { name: "description", content: "Reach the Shopio.bd support team by email, phone or the contact form." },
+      {
+        name: "description",
+        content: "Reach the Shopio.bd support team by email, phone or the contact form.",
+      },
       { property: "og:title", content: "Contact Shopio.bd" },
-      { property: "og:description", content: "Reach the Shopio.bd support team by email, phone or the contact form." },
+      {
+        property: "og:description",
+        content: "Reach the Shopio.bd support team by email, phone or the contact form.",
+      },
     ],
   }),
   component: ContactPage,
@@ -28,18 +35,33 @@ function ContactPage() {
   const [form, setForm] = useState({ name: "", email: "", message: "" });
   const [errors, setErrors] = useState<Record<string, string>>({});
 
-  const submit = (e: React.FormEvent) => {
+  const [sending, setSending] = useState(false);
+
+  const submit = async (e: React.FormEvent) => {
     e.preventDefault();
-    const res = schema.safeParse(form);
-    if (!res.success) {
+    const parsed = schema.safeParse(form);
+    if (!parsed.success) {
       const errs: Record<string, string> = {};
-      for (const issue of res.error.issues) errs[String(issue.path[0])] = issue.message;
+      for (const issue of parsed.error.issues) errs[String(issue.path[0])] = issue.message;
       setErrors(errs);
       return;
     }
     setErrors({});
-    setForm({ name: "", email: "", message: "" });
-    toast.success("Thanks! Our team will reply within 24 hours.");
+    setSending(true);
+    try {
+      const res = await api.contact(parsed.data);
+      setForm({ name: "", email: "", message: "" });
+      toast.success(res.message);
+    } catch (err) {
+      if (err instanceof ApiError && Object.keys(err.errors).length) {
+        const errs: Record<string, string> = {};
+        for (const [k, v] of Object.entries(err.errors)) errs[k] = v[0];
+        setErrors(errs);
+      }
+      toast.error(errorMessage(err));
+    } finally {
+      setSending(false);
+    }
   };
 
   return (
@@ -52,16 +74,27 @@ function ContactPage() {
             Questions about an order, a return or selling on Shopio.bd? We&apos;re here to help.
           </p>
           <ul className="mt-6 space-y-3 text-sm text-muted-foreground">
-            <li className="flex items-center gap-2"><Mail className="h-4 w-4 text-foreground" /> support@shopio.bd</li>
-            <li className="flex items-center gap-2"><Phone className="h-4 w-4 text-foreground" /> +880 1700 000 000</li>
-            <li className="flex items-center gap-2"><MapPin className="h-4 w-4 text-foreground" /> Gulshan 1, Dhaka 1212, Bangladesh</li>
+            <li className="flex items-center gap-2">
+              <Mail className="h-4 w-4 text-foreground" /> support@shopio.bd
+            </li>
+            <li className="flex items-center gap-2">
+              <Phone className="h-4 w-4 text-foreground" /> +880 1700 000 000
+            </li>
+            <li className="flex items-center gap-2">
+              <MapPin className="h-4 w-4 text-foreground" /> Gulshan 1, Dhaka 1212, Bangladesh
+            </li>
           </ul>
         </section>
 
-        <form onSubmit={submit} className="space-y-3 rounded-md bg-card p-4 shadow-[var(--shadow-card)]">
+        <form
+          onSubmit={submit}
+          className="space-y-3 rounded-md bg-card p-4 shadow-[var(--shadow-card)]"
+        >
           {(["name", "email"] as const).map((f) => (
             <div key={f}>
-              <label className="mb-1 block text-xs font-semibold capitalize text-foreground">{f}</label>
+              <label className="mb-1 block text-xs font-semibold capitalize text-foreground">
+                {f}
+              </label>
               <input
                 value={form[f]}
                 onChange={(e) => setForm((p) => ({ ...p, [f]: e.target.value }))}
@@ -80,7 +113,10 @@ function ContactPage() {
             />
             {errors.message && <p className="mt-1 text-xs text-destructive">{errors.message}</p>}
           </div>
-          <button className="w-full rounded-full bg-[image:var(--gradient-cta)] py-2 text-sm font-bold text-accent-foreground hover:brightness-95">
+          <button
+            disabled={sending}
+            className="w-full rounded-full bg-[image:var(--gradient-cta)] py-2 text-sm font-bold text-accent-foreground hover:brightness-95 disabled:opacity-60"
+          >
             Send message
           </button>
         </form>

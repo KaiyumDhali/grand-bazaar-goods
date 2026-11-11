@@ -5,7 +5,6 @@ import { SiteHeader } from "@/components/SiteHeader";
 import { SiteFooter } from "@/components/SiteFooter";
 import { useWishlist } from "@/context/WishlistContext";
 import { useCart } from "@/context/CartContext";
-import { products } from "@/data/mock";
 
 export const Route = createFileRoute("/wishlist")({
   head: () => ({
@@ -61,7 +60,6 @@ function WishlistPage() {
         ) : (
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
             {items.map((item) => {
-              const full = products.find((p) => p.id === item.id);
               return (
                 <article
                   key={item.id}
@@ -87,11 +85,8 @@ function WishlistPage() {
                   </Link>
                   <div className="mt-3 flex gap-2">
                     <button
-                      onClick={() => {
-                        if (full) {
-                          addItem(full, 1);
-                          toast.success("Added to cart");
-                        }
+                      onClick={async () => {
+                        if (await addItem(item, 1)) toast.success("Added to cart");
                       }}
                       className="flex flex-1 items-center justify-center gap-1 rounded-full bg-[image:var(--gradient-cta)] py-1.5 text-xs font-semibold text-accent-foreground hover:brightness-95"
                     >

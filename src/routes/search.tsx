@@ -4,7 +4,8 @@ import { Search as SearchIcon } from "lucide-react";
 import { SiteHeader } from "@/components/SiteHeader";
 import { SiteFooter } from "@/components/SiteFooter";
 import { ProductCard } from "@/components/ProductCard";
-import { products, categories } from "@/data/mock";
+import { GridSkeleton, LoadError } from "@/components/QueryStatus";
+import { useCategories, useProducts } from "@/lib/queries";
 
 type SearchParams = { q?: string; sort?: string };
 
@@ -32,24 +33,19 @@ function SearchPage() {
   const [maxPrice, setMaxPrice] = useState(1500);
   const [minRating, setMinRating] = useState(0);
 
-  const term = q.trim().toLowerCase();
-  let list = products.filter(
-    (p) =>
-      !term ||
-      p.title.toLowerCase().includes(term) ||
-      p.brand?.toLowerCase().includes(term) ||
-      p.category.toLowerCase().includes(term),
-  );
-  if (cats.length) list = list.filter((p) => cats.includes(p.category));
-  list = list.filter((p) => p.price <= maxPrice && p.rating >= minRating);
-  list = [...list].sort((a, b) => {
-    if (sort === "price-asc") return a.price - b.price;
-    if (sort === "price-desc") return b.price - a.price;
-    if (sort === "rating") return b.rating - a.rating;
-    return 0;
+  const term = q.trim();
+  const { data: categories = [] } = useCategories();
+  const productsQuery = useProducts({
+    q: term || undefined,
+    category: cats.length ? cats.join(",") : undefined,
+    // The slider tops out at 1500, which means "no upper limit".
+    maxPrice: maxPrice < 1500 ? maxPrice : undefined,
+    minRating: minRating > 0 ? minRating : undefined,
+    sort,
+    perPage: 60,
   });
-
-  const slugOf = (c: { href: string }) => c.href.split("/").pop() as string;
+  const list = productsQuery.data?.data ?? [];
+  const total = productsQuery.data?.meta.total ?? 0;
 
   return (
     <div className="min-h-screen bg-muted/30">
@@ -78,9 +74,9 @@ function SearchPage() {
             <h2 className="mb-2 text-sm font-bold text-foreground">Category</h2>
             <ul className="space-y-1 text-sm">
               {categories.map((c) => {
-                const slug = slugOf(c);
+                const slug = c.slug;
                 return (
-                  <li key={c.name}>
+                  <li key={c.id}>
                     <label className="flex cursor-pointer items-center gap-2 text-muted-foreground hover:text-foreground">
                       <input
                         type="checkbox"
@@ -98,9 +94,7 @@ function SearchPage() {
               })}
             </ul>
 
-            <h2 className="mb-2 mt-5 text-sm font-bold text-foreground">
-              Max price: ${maxPrice}
-            </h2>
+            <h2 className="mb-2 mt-5 text-sm font-bold text-foreground">Max price: ${maxPrice}</h2>
             <input
               type="range"
               min={50}
@@ -129,8 +123,13 @@ function SearchPage() {
           <section>
             <div className="mb-3 flex flex-wrap items-center justify-between gap-3 rounded-md bg-card px-4 py-3 shadow-[var(--shadow-card)]">
               <p className="text-sm text-muted-foreground">
-                <span className="font-bold text-foreground">{list.length}</span> results
-                {term && <> for “<span className="font-bold text-foreground">{q}</span>”</>}
+                <span className="font-bold text-foreground">{total}</span> results
+                {term && (
+                  <>
+                    {" "}
+                    for “<span className="font-bold text-foreground">{term}</span>”
+                  </>
+                )}
               </p>
               <select
                 value={sort}
@@ -144,7 +143,11 @@ function SearchPage() {
               </select>
             </div>
 
-            {list.length === 0 ? (
+            {productsQuery.isLoading ? (
+              <GridSkeleton count={8} />
+            ) : productsQuery.isError ? (
+              <LoadError error={productsQuery.error} onRetry={() => productsQuery.refetch()} />
+            ) : list.length === 0 ? (
               <div className="rounded-md bg-card p-12 text-center text-muted-foreground shadow-[var(--shadow-card)]">
                 No products matched your search.
               </div>

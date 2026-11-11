@@ -1,9 +1,10 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { SiteHeader } from "@/components/SiteHeader";
 import { SiteFooter } from "@/components/SiteFooter";
 import { ProductCard } from "@/components/ProductCard";
 import { CategoryCard } from "@/components/CategoryCard";
-import { products, categories } from "@/data/mock";
+import { GridSkeleton, LoadError } from "@/components/QueryStatus";
+import { useCategories, useProducts } from "@/lib/queries";
 import heroBanner from "@/assets/hero-banner.jpg";
 
 export const Route = createFileRoute("/")({
@@ -26,8 +27,13 @@ export const Route = createFileRoute("/")({
 });
 
 function Index() {
-  const dealProducts = products.slice(0, 4);
-  const moreProducts = products.slice(4);
+  const categoriesQuery = useCategories();
+  const productsQuery = useProducts({ perPage: 12, sort: "relevance" });
+  const categories = categoriesQuery.data ?? [];
+  const products = productsQuery.data?.data ?? [];
+  const dealProducts = products.filter((p) => p.oldPrice).slice(0, 4);
+  const dealIds = new Set(dealProducts.map((p) => p.id));
+  const moreProducts = products.filter((p) => !dealIds.has(p.id));
 
   return (
     <div className="min-h-screen bg-muted/30">
@@ -49,46 +55,53 @@ function Index() {
               Mega Sale · 24h only
             </p>
             <h1 className="mt-2 text-3xl font-extrabold leading-tight text-primary-foreground drop-shadow md:text-5xl">
-              Up to 60% off<br />top tech & gadgets
+              Up to 60% off
+              <br />
+              top tech & gadgets
             </h1>
-            <button className="mt-4 rounded-full bg-[image:var(--gradient-cta)] px-6 py-2 text-sm font-bold text-accent-foreground shadow hover:brightness-95">
+            <Link
+              to="/deals"
+              className="mt-4 inline-block rounded-full bg-[image:var(--gradient-cta)] px-6 py-2 text-sm font-bold text-accent-foreground shadow hover:brightness-95"
+            >
               Shop the deals
-            </button>
+            </Link>
           </div>
         </section>
 
         {/* Floating cards row */}
         <section className="-mt-12 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {categories.slice(0, 4).map((c) => (
-            <CategoryCard key={c.name} category={c} />
+            <CategoryCard key={c.id} category={c} />
           ))}
         </section>
 
         {/* Today's Deals */}
         <section className="mt-8 rounded-md bg-card p-4 shadow-[var(--shadow-card)]">
           <div className="mb-4 flex items-baseline justify-between">
-            <h2 className="text-2xl font-extrabold text-foreground">
-              Today's Deals
-            </h2>
-            <a href="#" className="text-sm text-link hover:text-link-hover hover:underline">
+            <h2 className="text-2xl font-extrabold text-foreground">Today's Deals</h2>
+            <Link to="/deals" className="text-sm text-link hover:text-link-hover hover:underline">
               See all deals
-            </a>
+            </Link>
           </div>
-          <div className="grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-4">
-            {dealProducts.map((p) => (
-              <ProductCard key={p.id} product={p} />
-            ))}
-          </div>
+          {productsQuery.isLoading ? (
+            <GridSkeleton />
+          ) : productsQuery.isError ? (
+            <LoadError error={productsQuery.error} onRetry={() => productsQuery.refetch()} />
+          ) : (
+            <div className="grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-4">
+              {dealProducts.map((p) => (
+                <ProductCard key={p.id} product={p} />
+              ))}
+            </div>
+          )}
         </section>
 
         {/* Shop by Category */}
         <section className="mt-8">
-          <h2 className="mb-4 text-2xl font-extrabold text-foreground">
-            Shop by Category
-          </h2>
+          <h2 className="mb-4 text-2xl font-extrabold text-foreground">Shop by Category</h2>
           <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
             {categories.slice(4).map((c) => (
-              <CategoryCard key={c.name} category={c} />
+              <CategoryCard key={c.id} category={c} />
             ))}
           </div>
         </section>
@@ -96,18 +109,24 @@ function Index() {
         {/* More to explore */}
         <section className="mt-8 rounded-md bg-card p-4 shadow-[var(--shadow-card)]">
           <div className="mb-4 flex items-baseline justify-between">
-            <h2 className="text-2xl font-extrabold text-foreground">
-              More to explore
-            </h2>
-            <a href="#" className="text-sm text-link hover:text-link-hover hover:underline">
+            <h2 className="text-2xl font-extrabold text-foreground">More to explore</h2>
+            <Link
+              to="/search"
+              search={{ q: "", sort: "relevance" }}
+              className="text-sm text-link hover:text-link-hover hover:underline"
+            >
               View more
-            </a>
+            </Link>
           </div>
-          <div className="grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-4">
-            {moreProducts.map((p) => (
-              <ProductCard key={p.id} product={p} />
-            ))}
-          </div>
+          {productsQuery.isLoading ? (
+            <GridSkeleton />
+          ) : (
+            <div className="grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-4">
+              {moreProducts.map((p) => (
+                <ProductCard key={p.id} product={p} />
+              ))}
+            </div>
+          )}
         </section>
 
         {/* Promo banner */}

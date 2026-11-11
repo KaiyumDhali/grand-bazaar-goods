@@ -23,6 +23,7 @@ class ReviewResource extends JsonResource
             'title' => $this->title,
             'body' => $this->body,
             'verifiedPurchase' => $this->verified_purchase,
+            'isMine' => $this->user_id !== null && $request->user('sanctum')?->id === $this->user_id,
             'createdAt' => (int) ($this->created_at->getTimestamp() * 1000),
         ];
     }

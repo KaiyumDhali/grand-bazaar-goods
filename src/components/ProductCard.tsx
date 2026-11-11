@@ -1,7 +1,7 @@
 import { Link } from "@tanstack/react-router";
 import { Star, Heart } from "lucide-react";
 import { toast } from "sonner";
-import type { Product } from "@/data/mock";
+import type { Product } from "@/lib/types";
 import { useCart } from "@/context/CartContext";
 import { useWishlist } from "@/context/WishlistContext";
 
@@ -9,6 +9,7 @@ export function ProductCard({ product }: { product: Product }) {
   const { addItem } = useCart();
   const { has, toggle } = useWishlist();
   const wishlisted = has(product.id);
+  const outOfStock = product.inStock === false;
   const discount = product.oldPrice
     ? Math.round(((product.oldPrice - product.price) / product.oldPrice) * 100)
     : 0;
@@ -75,9 +76,7 @@ export function ProductCard({ product }: { product: Product }) {
           <span className="text-xs text-muted-foreground">$</span>
           <span className="text-xl font-bold text-foreground">
             {Math.floor(product.price)}
-            <span className="align-top text-xs">
-              {(product.price % 1).toFixed(2).slice(1)}
-            </span>
+            <span className="align-top text-xs">{(product.price % 1).toFixed(2).slice(1)}</span>
           </span>
           {product.oldPrice && (
             <>
@@ -98,13 +97,13 @@ export function ProductCard({ product }: { product: Product }) {
       </Link>
 
       <button
-        onClick={() => {
-          addItem(product, 1);
-          toast.success(`Added ${product.title} to cart`);
+        disabled={outOfStock}
+        onClick={async () => {
+          if (await addItem(product, 1)) toast.success(`Added ${product.title} to cart`);
         }}
-        className="mt-3 rounded-full bg-[image:var(--gradient-cta)] py-1.5 text-xs font-semibold text-accent-foreground transition-[var(--transition-smooth)] hover:brightness-95"
+        className="mt-3 rounded-full bg-[image:var(--gradient-cta)] py-1.5 text-xs font-semibold text-accent-foreground transition-[var(--transition-smooth)] hover:brightness-95 disabled:cursor-not-allowed disabled:opacity-50"
       >
-        Add to Cart
+        {outOfStock ? "Out of stock" : "Add to Cart"}
       </button>
     </article>
   );

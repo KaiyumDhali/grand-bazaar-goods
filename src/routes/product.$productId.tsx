@@ -1,21 +1,27 @@
 import { useEffect, useState } from "react";
-import { createFileRoute, Link, notFound } from "@tanstack/react-router";
+import { createFileRoute, Link, notFound, useNavigate } from "@tanstack/react-router";
 import { Star, Truck, ShieldCheck, RotateCcw, Heart, Minus, Plus } from "lucide-react";
 import { toast } from "sonner";
 import { SiteHeader } from "@/components/SiteHeader";
 import { SiteFooter } from "@/components/SiteFooter";
 import { ProductCard } from "@/components/ProductCard";
 import { ProductReviews } from "@/components/ProductReviews";
-import { products } from "@/data/mock";
+import { api, ApiError } from "@/lib/api";
+import { useRelated } from "@/lib/queries";
+import { useWishlist } from "@/context/WishlistContext";
 import { useCart } from "@/context/CartContext";
 import { useRecentlyViewed } from "@/context/RecentlyViewedContext";
 import { RecentlyViewed } from "@/components/RecentlyViewed";
 
 export const Route = createFileRoute("/product/$productId")({
-  loader: ({ params }) => {
-    const product = products.find((p) => p.id === params.productId);
-    if (!product) throw notFound();
-    return { product };
+  loader: async ({ params }) => {
+    try {
+      const product = await api.product(params.productId);
+      return { product };
+    } catch (e) {
+      if (e instanceof ApiError && e.status === 404) throw notFound();
+      throw e;
+    }
   },
   head: ({ loaderData }) => ({
     meta: loaderData
@@ -34,8 +40,8 @@ export const Route = createFileRoute("/product/$productId")({
               loaderData.product.description ??
               `Buy ${loaderData.product.title} at the best price on Shopio.bd.`,
           },
-          { property: "og:image", content: loaderData.product.image },
-          { property: "twitter:image", content: loaderData.product.image },
+          { property: "og:image", content: loaderData.product.image ?? "" },
+          { property: "twitter:image", content: loaderData.product.image ?? "" },
         ]
       : [{ title: "Product — Shopio.bd" }],
   }),
@@ -44,9 +50,7 @@ export const Route = createFileRoute("/product/$productId")({
       <SiteHeader />
       <main className="mx-auto max-w-[1500px] px-4 py-20 text-center">
         <h1 className="text-3xl font-extrabold">Product not found</h1>
-        <p className="mt-2 text-muted-foreground">
-          We couldn't find what you were looking for.
-        </p>
+        <p className="mt-2 text-muted-foreground">We couldn't find what you were looking for.</p>
         <Link
           to="/"
           className="mt-6 inline-block rounded-full bg-[image:var(--gradient-cta)] px-6 py-2 text-sm font-bold text-accent-foreground"
@@ -75,17 +79,26 @@ function ProductPage() {
     ? Math.round(((product.oldPrice - product.price) / product.oldPrice) * 100)
     : 0;
 
-  const related = products.filter((p) => p.id !== product.id).slice(0, 4);
+  const related = (useRelated(product.id).data ?? []).slice(0, 4);
   const { addItem } = useCart();
+  const { has, toggle } = useWishlist();
+  const navigate = useNavigate();
   const { push: pushRecent } = useRecentlyViewed();
   useEffect(() => {
-    pushRecent(product.id);
+    pushRecent(product);
+    setActiveImg(gallery[0]);
+    setQty(1);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [product.id]);
 
-  const handleAddToCart = () => {
-    addItem(product, qty);
-    toast.success(`Added ${qty} × ${product.title} to cart`);
+  const inStock = product.inStock !== false;
+
+  const handleAddToCart = async () => {
+    if (await addItem(product, qty)) toast.success(`Added ${qty} × ${product.title} to cart`);
+  };
+
+  const handleBuyNow = async () => {
+    if (await addItem(product, qty)) navigate({ to: "/checkout" });
   };
 
   return (
@@ -123,11 +136,7 @@ function ProductPage() {
                     }`}
                     aria-label="View image"
                   >
-                    <img
-                      src={src}
-                      alt=""
-                      className="h-full w-full object-contain p-1"
-                    />
+                    <img src={src} alt="" className="h-full w-full object-contain p-1" />
                   </button>
                 ))}
               </div>
@@ -184,9 +193,7 @@ function ProductPage() {
 
             <div className="flex items-baseline gap-3">
               {product.oldPrice && (
-                <span className="text-sm font-semibold text-deal">
-                  -{discount}%
-                </span>
+                <span className="text-sm font-semibold text-deal">-{discount}%</span>
               )}
               <div className="flex items-baseline">
                 <span className="text-sm text-foreground">$</span>
@@ -200,28 +207,21 @@ function ProductPage() {
             </div>
             {product.oldPrice && (
               <div className="mt-1 text-xs text-muted-foreground">
-                List Price:{" "}
-                <span className="line-through">${product.oldPrice.toFixed(2)}</span>
+                List Price: <span className="line-through">${product.oldPrice.toFixed(2)}</span>
               </div>
             )}
 
             {product.prime && (
               <div className="mt-2 text-sm">
                 <span className="font-bold text-link">prime</span>
-                <span className="ml-1 text-muted-foreground">
-                  FREE delivery within 2 days
-                </span>
+                <span className="ml-1 text-muted-foreground">FREE delivery within 2 days</span>
               </div>
             )}
 
             {product.description && (
               <>
-                <h2 className="mt-5 text-base font-bold text-foreground">
-                  About this item
-                </h2>
-                <p className="mt-1 text-sm text-muted-foreground">
-                  {product.description}
-                </p>
+                <h2 className="mt-5 text-base font-bold text-foreground">About this item</h2>
+                <p className="mt-1 text-sm text-muted-foreground">{product.description}</p>
               </>
             )}
 
@@ -244,15 +244,17 @@ function ProductPage() {
                 </span>
               </div>
 
-              <p className="mt-2 text-sm font-bold text-[oklch(0.55_0.18_145)]">
-                In Stock
+              <p
+                className={`mt-2 text-sm font-bold ${
+                  inStock ? "text-[oklch(0.55_0.18_145)]" : "text-destructive"
+                }`}
+              >
+                {inStock ? "In Stock" : "Out of Stock"}
               </p>
 
               {/* Qty */}
               <div className="mt-3">
-                <label className="mb-1 block text-xs font-semibold text-foreground">
-                  Quantity
-                </label>
+                <label className="mb-1 block text-xs font-semibold text-foreground">Quantity</label>
                 <div className="inline-flex items-center rounded-full border border-border bg-background">
                   <button
                     onClick={() => setQty((q) => Math.max(1, q - 1))}
@@ -261,9 +263,7 @@ function ProductPage() {
                   >
                     <Minus className="h-3.5 w-3.5" />
                   </button>
-                  <span className="min-w-8 px-2 text-center text-sm font-semibold">
-                    {qty}
-                  </span>
+                  <span className="min-w-8 px-2 text-center text-sm font-semibold">{qty}</span>
                   <button
                     onClick={() => setQty((q) => q + 1)}
                     className="flex h-8 w-8 items-center justify-center hover:bg-muted"
@@ -276,19 +276,28 @@ function ProductPage() {
 
               <button
                 onClick={handleAddToCart}
-                className="mt-4 w-full rounded-full bg-[image:var(--gradient-cta)] py-2 text-sm font-bold text-accent-foreground transition-[var(--transition-smooth)] hover:brightness-95"
+                disabled={!inStock}
+                className="mt-4 w-full rounded-full bg-[image:var(--gradient-cta)] py-2 text-sm font-bold text-accent-foreground transition-[var(--transition-smooth)] hover:brightness-95 disabled:cursor-not-allowed disabled:opacity-50"
               >
                 Add to Cart
               </button>
               <button
-                onClick={handleAddToCart}
-                className="mt-2 w-full rounded-full bg-deal py-2 text-sm font-bold text-primary-foreground hover:brightness-95"
+                onClick={handleBuyNow}
+                disabled={!inStock}
+                className="mt-2 w-full rounded-full bg-deal py-2 text-sm font-bold text-primary-foreground hover:brightness-95 disabled:cursor-not-allowed disabled:opacity-50"
               >
                 Buy Now
               </button>
 
-              <button className="mt-3 inline-flex items-center gap-1 text-xs text-link hover:underline">
-                <Heart className="h-3.5 w-3.5" /> Add to Wish List
+              <button
+                onClick={() => {
+                  const added = toggle(product);
+                  toast.success(added ? "Added to wishlist" : "Removed from wishlist");
+                }}
+                className="mt-3 inline-flex items-center gap-1 text-xs text-link hover:underline"
+              >
+                <Heart className={`h-3.5 w-3.5 ${has(product.id) ? "fill-deal text-deal" : ""}`} />
+                {has(product.id) ? "Saved to Wish List" : "Add to Wish List"}
               </button>
 
               <hr className="my-4 border-border" />
@@ -320,9 +329,7 @@ function ProductPage() {
 
         {/* Related */}
         <section className="mt-8 rounded-md bg-card p-4 shadow-[var(--shadow-card)]">
-          <h2 className="mb-4 text-2xl font-extrabold text-foreground">
-            Customers also viewed
-          </h2>
+          <h2 className="mb-4 text-2xl font-extrabold text-foreground">Customers also viewed</h2>
           <div className="grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-4">
             {related.map((p) => (
               <ProductCard key={p.id} product={p} />
@@ -331,7 +338,9 @@ function ProductPage() {
         </section>
       </main>
 
-      <div className="mx-auto max-w-[1500px] px-2 md:px-4"><RecentlyViewed excludeId={product.id} /></div>
+      <div className="mx-auto max-w-[1500px] px-2 md:px-4">
+        <RecentlyViewed excludeId={product.id} />
+      </div>
       <SiteFooter />
     </div>
   );

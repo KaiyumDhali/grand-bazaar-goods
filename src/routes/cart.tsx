@@ -20,7 +20,7 @@ export const Route = createFileRoute("/cart")({
 });
 
 function CartPage() {
-  const { items, totalCount, totalPrice, updateQuantity, removeItem, clear } = useCart();
+  const { items, totalCount, totalPrice, updateQuantity, removeItem, clearCart } = useCart();
   const { discountFor, freeShipping } = useCoupon();
   const discount = discountFor(totalPrice);
   const shipping = freeShipping || totalPrice > 50 || totalPrice === 0 ? 0 : 5.99;
@@ -56,7 +56,7 @@ function CartPage() {
                   {totalCount} {totalCount === 1 ? "item" : "items"}
                 </h2>
                 <button
-                  onClick={clear}
+                  onClick={() => void clearCart()}
                   className="text-xs text-link hover:underline"
                 >
                   Clear cart
@@ -86,9 +86,7 @@ function CartPage() {
                       >
                         {item.title}
                       </Link>
-                      <p className="mt-1 text-xs text-[oklch(0.55_0.18_145)] font-bold">
-                        In Stock
-                      </p>
+                      <p className="mt-1 text-xs text-[oklch(0.55_0.18_145)] font-bold">In Stock</p>
 
                       <div className="mt-auto flex items-center gap-3 pt-2">
                         <div className="inline-flex items-center rounded-full border border-border bg-background">
@@ -136,9 +134,7 @@ function CartPage() {
 
               <div className="border-t border-border pt-3 text-right text-base">
                 Subtotal ({totalCount} {totalCount === 1 ? "item" : "items"}):{" "}
-                <span className="font-bold text-foreground">
-                  ${totalPrice.toFixed(2)}
-                </span>
+                <span className="font-bold text-foreground">${totalPrice.toFixed(2)}</span>
               </div>
             </section>
 

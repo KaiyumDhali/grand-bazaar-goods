@@ -1,9 +1,11 @@
 import { useRef, useState } from "react";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { Search, ShoppingCart, MapPin, ChevronDown, Menu, Heart, X } from "lucide-react";
-import { categories, navCategories, products } from "@/data/mock";
+import { navCategories } from "@/data/nav";
 import { useCart } from "@/context/CartContext";
 import { useWishlist } from "@/context/WishlistContext";
+import { useAuth } from "@/context/AuthContext";
+import { useCategories, useProducts } from "@/lib/queries";
 
 const slugMap: Record<string, string> = {
   Electronics: "electronics",
@@ -17,12 +19,18 @@ const slugMap: Record<string, string> = {
 export function SiteHeader() {
   const { totalCount } = useCart();
   const { count: wishCount } = useWishlist();
+  const { user, isAdmin, logout } = useAuth();
+  const { data: categories = [] } = useCategories();
   const navigate = useNavigate();
   const [query, setQuery] = useState("");
   const [menuOpen, setMenuOpen] = useState(false);
   const [megaOpen, setMegaOpen] = useState(false);
   const [hoveredSlug, setHoveredSlug] = useState<string | null>(null);
   const closeTimer = useRef<number | null>(null);
+  const { data: hoverPage } = useProducts(
+    { category: hoveredSlug ?? undefined, perPage: 4 },
+    megaOpen && Boolean(hoveredSlug),
+  );
 
   const openMega = () => {
     if (closeTimer.current) {
@@ -52,7 +60,10 @@ export function SiteHeader() {
       <div className="bg-primary text-primary-foreground">
         <div className="mx-auto flex max-w-[1500px] items-center gap-2 px-2 py-2 md:gap-4 md:px-4">
           {/* Logo */}
-          <Link to="/" className="flex shrink-0 items-center rounded border border-transparent px-2 py-1 hover:border-primary-foreground">
+          <Link
+            to="/"
+            className="flex shrink-0 items-center rounded border border-transparent px-2 py-1 hover:border-primary-foreground"
+          >
             <span className="text-xl font-extrabold tracking-tight md:text-2xl">
               shop<span className="text-accent">io</span>
             </span>
@@ -69,7 +80,10 @@ export function SiteHeader() {
           </button>
 
           {/* Search */}
-          <form onSubmit={submitSearch} className="flex h-10 flex-1 overflow-hidden rounded-md ring-accent focus-within:ring-2">
+          <form
+            onSubmit={submitSearch}
+            className="flex h-10 flex-1 overflow-hidden rounded-md ring-accent focus-within:ring-2"
+          >
             <button
               type="button"
               onClick={() => setMenuOpen((o) => !o)}
@@ -85,27 +99,63 @@ export function SiteHeader() {
               aria-label="Search products"
               className="min-w-0 flex-1 bg-background px-3 text-sm text-foreground outline-none"
             />
-            <button type="submit" aria-label="Search" className="flex items-center justify-center bg-accent px-3 text-accent-foreground hover:brightness-95 md:px-4">
+            <button
+              type="submit"
+              aria-label="Search"
+              className="flex items-center justify-center bg-accent px-3 text-accent-foreground hover:brightness-95 md:px-4"
+            >
               <Search className="h-5 w-5" />
             </button>
           </form>
 
           {/* Account */}
-          <Link to="/account" className="hidden shrink-0 rounded border border-transparent px-2 py-1 text-left hover:border-primary-foreground md:block">
-            <div className="text-[11px] leading-tight">Hello, sign in</div>
+          <Link
+            to={user ? "/account" : "/login"}
+            className="hidden shrink-0 rounded border border-transparent px-2 py-1 text-left hover:border-primary-foreground md:block"
+          >
+            <div className="max-w-[9rem] truncate text-[11px] leading-tight">
+              Hello, {user ? user.name.split(" ")[0] : "sign in"}
+            </div>
             <div className="flex items-center text-sm font-bold leading-tight">
               Account & Lists <ChevronDown className="ml-0.5 h-3 w-3" />
             </div>
           </Link>
 
+          {isAdmin && (
+            <Link
+              to="/admin"
+              className="hidden shrink-0 rounded border border-transparent px-2 py-1 text-left hover:border-primary-foreground lg:block"
+            >
+              <div className="text-[11px] leading-tight">Store</div>
+              <div className="text-sm font-bold leading-tight">Admin</div>
+            </Link>
+          )}
+
+          {user && (
+            <button
+              type="button"
+              onClick={() => void logout()}
+              className="hidden shrink-0 rounded border border-transparent px-2 py-1 text-left hover:border-primary-foreground lg:block"
+            >
+              <div className="text-[11px] leading-tight">Not you?</div>
+              <div className="text-sm font-bold leading-tight">Sign out</div>
+            </button>
+          )}
+
           {/* Orders */}
-          <Link to="/orders" className="hidden shrink-0 rounded border border-transparent px-2 py-1 text-left hover:border-primary-foreground lg:block">
+          <Link
+            to="/orders"
+            className="hidden shrink-0 rounded border border-transparent px-2 py-1 text-left hover:border-primary-foreground lg:block"
+          >
             <div className="text-[11px] leading-tight">Returns</div>
             <div className="text-sm font-bold leading-tight">& Orders</div>
           </Link>
 
           {/* Wishlist */}
-          <Link to="/wishlist" className="hidden shrink-0 items-end rounded border border-transparent px-2 py-1 hover:border-primary-foreground sm:flex">
+          <Link
+            to="/wishlist"
+            className="hidden shrink-0 items-end rounded border border-transparent px-2 py-1 hover:border-primary-foreground sm:flex"
+          >
             <div className="relative">
               <Heart className="h-6 w-6" />
               {wishCount > 0 && (
@@ -118,7 +168,10 @@ export function SiteHeader() {
           </Link>
 
           {/* Cart */}
-          <Link to="/cart" className="flex shrink-0 items-end rounded border border-transparent px-2 py-1 hover:border-primary-foreground">
+          <Link
+            to="/cart"
+            className="flex shrink-0 items-end rounded border border-transparent px-2 py-1 hover:border-primary-foreground"
+          >
             <div className="relative">
               <ShoppingCart className="h-7 w-7" />
               <span className="absolute -top-1 left-3 flex h-5 min-w-5 items-center justify-center rounded-full bg-accent px-1 text-xs font-bold text-accent-foreground">
@@ -217,8 +270,8 @@ export function SiteHeader() {
             </ul>
             <div className="w-[24rem] p-4">
               {(() => {
-                const cat = categories.find((c) => c.href.split("/").pop() === hoveredSlug);
-                const items = products.filter((p) => p.category === hoveredSlug).slice(0, 4);
+                const cat = categories.find((c) => c.slug === hoveredSlug);
+                const items = hoverPage?.data ?? [];
                 if (!cat) return null;
                 return (
                   <>
@@ -242,7 +295,11 @@ export function SiteHeader() {
                           params={{ productId: p.id }}
                           className="group flex gap-2 rounded-md p-1 hover:bg-muted/60"
                         >
-                          <img src={p.image} alt={p.title} className="h-16 w-16 shrink-0 rounded object-cover" />
+                          <img
+                            src={p.image}
+                            alt={p.title}
+                            className="h-16 w-16 shrink-0 rounded object-cover"
+                          />
                           <div className="min-w-0">
                             <div className="line-clamp-2 text-xs font-medium text-foreground group-hover:text-primary">
                               {p.title}
@@ -295,6 +352,8 @@ export function SiteHeader() {
                 { to: "/wishlist", label: "Your Wishlist" },
                 { to: "/account", label: "Your Account" },
                 { to: "/help", label: "Customer Service" },
+                ...(user ? [] : [{ to: "/login", label: "Sign in" }]),
+                ...(isAdmin ? [{ to: "/admin", label: "Admin panel" }] : []),
               ].map((l) => (
                 <li key={l.to}>
                   <Link

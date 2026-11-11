@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { z } from "zod";
 import { CheckCircle2, CreditCard, Truck, Wallet } from "lucide-react";
@@ -8,7 +8,9 @@ import { SiteFooter } from "@/components/SiteFooter";
 import { useCart } from "@/context/CartContext";
 import { useOrders } from "@/context/OrdersContext";
 import { useCoupon } from "@/context/CouponContext";
+import { useAuth } from "@/context/AuthContext";
 import { CouponBox } from "@/components/CouponBox";
+import { api, ApiError, errorMessage } from "@/lib/api";
 
 export const Route = createFileRoute("/checkout")({
   head: () => ({
@@ -48,18 +50,49 @@ const initialForm: ShippingForm = {
 function CheckoutPage() {
   const navigate = useNavigate();
   const { items, totalCount, totalPrice, clear } = useCart();
+  const { user } = useAuth();
   const [form, setForm] = useState<ShippingForm>(initialForm);
   const [errors, setErrors] = useState<Partial<Record<keyof ShippingForm, string>>>({});
-  const [payment, setPayment] = useState<PaymentMethod>("card");
-  const [card, setCard] = useState({ number: "", name: "", expiry: "", cvc: "" });
+  const [payment, setPayment] = useState<PaymentMethod>("cod");
   const [submitting, setSubmitting] = useState(false);
 
-  const { addOrder } = useOrders();
-  const { discountFor, freeShipping, remove: removeCoupon } = useCoupon();
+  const { placeOrder } = useOrders();
+  const { coupon, discountFor, freeShipping, remove: removeCoupon } = useCoupon();
   const discount = discountFor(totalPrice);
   const shipping = freeShipping || totalPrice > 50 || totalPrice === 0 ? 0 : 5.99;
   const tax = (totalPrice - discount) * 0.05;
   const grandTotal = totalPrice - discount + shipping + tax;
+
+  // Pre-fill the form from the signed-in customer's profile and default saved address.
+  useEffect(() => {
+    if (!user) return;
+    let cancelled = false;
+    setForm((f) => ({
+      ...f,
+      fullName: f.fullName || user.name,
+      email: f.email || user.email,
+      phone: f.phone || user.phone || "",
+    }));
+    api.addresses
+      .list()
+      .then((list) => {
+        const def = list.find((a) => a.isDefault) ?? list[0];
+        if (!def || cancelled) return;
+        setForm((f) => ({
+          ...f,
+          fullName: f.fullName || def.fullName,
+          phone: f.phone || def.phone,
+          address: f.address || def.address,
+          city: f.city || def.city,
+          postalCode: f.postalCode || def.postalCode,
+          country: def.country || f.country,
+        }));
+      })
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
+  }, [user]);
 
   if (items.length === 0) {
     return (
@@ -85,8 +118,10 @@ function CheckoutPage() {
     setErrors((e) => ({ ...e, [k]: undefined }));
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (submitting) return;
+
     const result = shippingSchema.safeParse(form);
     if (!result.success) {
       const fieldErrors: Partial<Record<keyof ShippingForm, string>> = {};
@@ -99,37 +134,34 @@ function CheckoutPage() {
       return;
     }
 
-    if (payment === "card") {
-      const digits = card.number.replace(/\s/g, "");
-      if (digits.length < 12 || digits.length > 19 || !/^\d+$/.test(digits)) {
-        toast.error("Enter a valid card number");
-        return;
-      }
-      if (!card.name.trim() || !/^\d{2}\/\d{2}$/.test(card.expiry) || !/^\d{3,4}$/.test(card.cvc)) {
-        toast.error("Enter valid card details");
-        return;
-      }
-    }
-
     setSubmitting(true);
-    const paymentLabel =
-      payment === "card" ? "Credit / Debit card" : payment === "wallet" ? "Mobile wallet" : "Cash on delivery";
-
-    setTimeout(() => {
-      addOrder({
-        items,
-        subtotal: totalPrice,
-        shipping,
-        tax,
-        total: grandTotal,
-        paymentMethod: paymentLabel,
+    try {
+      // Only ids and quantities are sent: the server prices the order from its own catalogue.
+      await placeOrder({
+        items: items.map((i) => ({ productId: Number(i.id), quantity: i.quantity })),
+        couponCode: coupon?.code ?? null,
+        paymentMethod: payment,
         shippingAddress: result.data,
       });
       clear();
       removeCoupon();
       toast.success("Order placed successfully!");
       navigate({ to: "/orders" });
-    }, 700);
+    } catch (err) {
+      if (err instanceof ApiError && err.status === 422) {
+        const fieldErrors: Partial<Record<keyof ShippingForm, string>> = {};
+        for (const [key, messages] of Object.entries(err.errors)) {
+          const field = key.replace("shippingAddress.", "") as keyof ShippingForm;
+          if (field in initialForm) fieldErrors[field] = messages[0];
+        }
+        if (Object.keys(fieldErrors).length) setErrors(fieldErrors);
+        // A bad promo code should not silently stay applied.
+        if (err.errors.couponCode) removeCoupon();
+      }
+      toast.error(errorMessage(err));
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   return (
@@ -245,50 +277,17 @@ function CheckoutPage() {
               </div>
 
               {payment === "card" && (
-                <div className="mt-4 grid grid-cols-1 gap-3 md:grid-cols-2">
-                  <Field label="Card number" className="md:col-span-2">
-                    <input
-                      inputMode="numeric"
-                      value={card.number}
-                      onChange={(e) => setCard({ ...card, number: e.target.value })}
-                      maxLength={23}
-                      placeholder="1234 5678 9012 3456"
-                      className={inputCls()}
-                    />
-                  </Field>
-                  <Field label="Name on card" className="md:col-span-2">
-                    <input
-                      value={card.name}
-                      onChange={(e) => setCard({ ...card, name: e.target.value })}
-                      maxLength={100}
-                      className={inputCls()}
-                    />
-                  </Field>
-                  <Field label="Expiry (MM/YY)">
-                    <input
-                      value={card.expiry}
-                      onChange={(e) => setCard({ ...card, expiry: e.target.value })}
-                      maxLength={5}
-                      placeholder="MM/YY"
-                      className={inputCls()}
-                    />
-                  </Field>
-                  <Field label="CVC">
-                    <input
-                      inputMode="numeric"
-                      value={card.cvc}
-                      onChange={(e) => setCard({ ...card, cvc: e.target.value })}
-                      maxLength={4}
-                      placeholder="123"
-                      className={inputCls()}
-                    />
-                  </Field>
-                </div>
+                <p className="mt-3 text-sm text-muted-foreground">
+                  Card payments are confirmed after you place the order: our team sends you a secure
+                  payment link. Your order stays <strong>Pending</strong> until payment is received.
+                  We never collect card numbers on this page.
+                </p>
               )}
 
               {payment === "wallet" && (
                 <p className="mt-3 text-sm text-muted-foreground">
-                  You'll be redirected to your mobile wallet (bKash, Nagad, Rocket) to confirm payment.
+                  Pay with bKash, Nagad or Rocket. We'll contact you with the payment number after
+                  you place the order, and the order stays Pending until the payment is confirmed.
                 </p>
               )}
               {payment === "cod" && (
@@ -358,9 +357,7 @@ function CheckoutPage() {
 
               <div className="flex items-baseline justify-between">
                 <span className="text-base font-bold text-foreground">Order total</span>
-                <span className="text-2xl font-extrabold text-deal">
-                  ${grandTotal.toFixed(2)}
-                </span>
+                <span className="text-2xl font-extrabold text-deal">${grandTotal.toFixed(2)}</span>
               </div>
 
               <button
