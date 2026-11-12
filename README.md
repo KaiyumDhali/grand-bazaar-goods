@@ -37,6 +37,7 @@ npm run dev
 - Card payments are **not** processed: choosing "card" only records the choice and the order stays *pending*.
   Integrate a payment gateway (e.g. SSLCommerz, Stripe) before taking real card payments.
 - Run the API tests with `cd backend && php artisan test`.
+- Going live: see [DEPLOYMENT.md](DEPLOYMENT.md) (Docker Compose, CI, checklist).
 
 ## Development
 
